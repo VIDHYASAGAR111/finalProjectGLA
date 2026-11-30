@@ -1,0 +1,426 @@
+// GLA Online Official News & Events Data
+// Stored locally in /public/news-events/ without external hotlinking
+
+export const eventsList = [
+  {
+    "id": "zinnia",
+    "slug": "zinnia",
+    "title": "Zinnia Simplifies Insurance.",
+    "date": "28 Nov 2025",
+    "rawDate": "28.Nov.25",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/featured-zinnia.webp",
+    "featured": true,
+    "description": "GLA Online campus collaboration with Zinnia to simplify insurance operations and talent enablement."
+  },
+  {
+    "id": "sokudo",
+    "slug": "sokudo",
+    "title": "Sokudo Electric India",
+    "date": "27 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/sokudo.webp",
+    "featured": false,
+    "description": "Official coverage of Sokudo Electric India organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "breaking-into-corporate-roles-skills-strategy",
+    "slug": "breaking-into-corporate-roles-skills-strategy",
+    "title": "Breaking into Corporate Roles: Skills & Strategy",
+    "date": "25 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/breaking-into-corporate-roles-skills-strategy.webp",
+    "featured": false,
+    "description": "Official coverage of Breaking into Corporate Roles: Skills & Strategy organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "expert-session-dr-swathantra-iim-indore",
+    "slug": "expert-session-dr-swathantra-iim-indore",
+    "title": "Expert Session - Dr. Swathantra ( IIM, Indore )",
+    "date": "25 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/expert-session-dr-swathantra-iim-indore.webp",
+    "featured": false,
+    "description": "Official coverage of Expert Session - Dr. Swathantra ( IIM, Indore ) organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "lt-foods",
+    "slug": "lt-foods",
+    "title": "LT Foods",
+    "date": "24 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/lt-foods.webp",
+    "featured": false,
+    "description": "Official coverage of LT Foods organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "ms-simin-askari",
+    "slug": "ms-simin-askari",
+    "title": "Ms. Simin Askari",
+    "date": "21 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/ms-simin-askari.webp",
+    "featured": false,
+    "description": "Official coverage of Ms. Simin Askari organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "servicenow",
+    "slug": "servicenow",
+    "title": "ServiceNow",
+    "date": "21 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/servicenow.webp",
+    "featured": false,
+    "description": "Official coverage of ServiceNow organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "diwali-carnival",
+    "slug": "diwali-carnival",
+    "title": "Greater Noida Diwali Carnival",
+    "date": "20 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/diwali-carnival.webp",
+    "featured": false,
+    "description": "Official coverage of Greater Noida Diwali Carnival organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "placement-boot-camp-mba",
+    "slug": "placement-boot-camp-mba",
+    "title": "Placement Boot Camp - MBA",
+    "date": "19 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/placement-boot-camp-mba.webp",
+    "featured": false,
+    "description": "Official coverage of Placement Boot Camp - MBA organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "eveready-ltd",
+    "slug": "eveready-ltd",
+    "title": "Eveready Ltd.",
+    "date": "19 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/eveready-ltd.webp",
+    "featured": false,
+    "description": "Official coverage of Eveready Ltd. organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "the-symbolics-of-prestige-mapping-the-knowledge-structure-of-the-leisure-class",
+    "slug": "the-symbolics-of-prestige-mapping-the-knowledge-structure-of-the-leisure-class",
+    "title": "The Symbolics of Prestige \u2013 Mapping the Knowledge Structure of the Leisure Class",
+    "date": "18 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/the-symbolics-of-prestige-mapping-the-knowledge-structure-of-the-leisure-class.webp",
+    "featured": false,
+    "description": "Official coverage of The Symbolics of Prestige \u2013 Mapping the Knowledge Structure of the Leisure Class organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "pro-manage-it-solutions",
+    "slug": "pro-manage-it-solutions",
+    "title": "Pro Manage IT Solutions",
+    "date": "14 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/pro-manage-it-solutions.webp",
+    "featured": false,
+    "description": "Official coverage of Pro Manage IT Solutions organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "deviathon",
+    "slug": "deviathon",
+    "title": "Deviathon",
+    "date": "10 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/deviathon.webp",
+    "featured": false,
+    "description": "Official coverage of Deviathon organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "smartkrishi-hackathon",
+    "slug": "smartkrishi-hackathon",
+    "title": "SmartKrishi Hackathon",
+    "date": "06 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/smartkrishi-hackathon.webp",
+    "featured": false,
+    "description": "Official coverage of SmartKrishi Hackathon organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "droneworkshop",
+    "slug": "droneworkshop",
+    "title": "Drone Workshop",
+    "date": "04 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/droneworkshop.webp",
+    "featured": false,
+    "description": "Official coverage of Drone Workshop organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "guest-lecture-dabur",
+    "slug": "guest-lecture-dabur",
+    "title": "Guest Lecture - Dabur",
+    "date": "03 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/guest-lecture-dabur.webp",
+    "featured": false,
+    "description": "Official coverage of Guest Lecture - Dabur organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "ugc-orientation",
+    "slug": "ugc-orientation",
+    "title": "UGC Orientation",
+    "date": "01 Nov 2025",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/ugc-orientation.webp",
+    "featured": false,
+    "description": "Official coverage of UGC Orientation organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "diwalicarnival",
+    "slug": "diwalicarnival",
+    "title": "Diwali Carnival",
+    "date": "18 Oct 2025",
+    "month": 10,
+    "year": 2025,
+    "image": "/news-events/diwalicarnival.webp",
+    "featured": false,
+    "description": "Official coverage of Diwali Carnival organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "dandiya",
+    "slug": "dandiya",
+    "title": "Dandiya",
+    "date": "18 Oct 2025",
+    "month": 10,
+    "year": 2025,
+    "image": "/news-events/dandiya.webp",
+    "featured": false,
+    "description": "Official coverage of Dandiya organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "design-thinking-workshop",
+    "slug": "design-thinking-workshop",
+    "title": "Design Thinking Workshop",
+    "date": "17 Oct 2025",
+    "month": 10,
+    "year": 2025,
+    "image": "/news-events/design-thinking-workshop.webp",
+    "featured": false,
+    "description": "Official coverage of Design Thinking Workshop organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "orientation-program-for-semester-2-onwards",
+    "slug": "orientation-program-for-semester-2-onwards",
+    "title": "Orientation Program for Semester 2 Onwards",
+    "date": "17 Oct 2025",
+    "month": 10,
+    "year": 2025,
+    "image": "/news-events/orientation-program-for-semester-2-onwards.webp",
+    "featured": false,
+    "description": "Official coverage of Orientation Program for Semester 2 Onwards organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "motherson-technologies",
+    "slug": "motherson-technologies",
+    "title": "Motherson Technologies",
+    "date": "16 Oct 2025",
+    "month": 10,
+    "year": 2025,
+    "image": "/news-events/motherson-technologies.webp",
+    "featured": false,
+    "description": "Official coverage of Motherson Technologies organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "diwali-celebrations",
+    "slug": "diwali-celebrations",
+    "title": "Diwali Celebrations",
+    "date": "15 Oct 2025",
+    "month": 10,
+    "year": 2025,
+    "image": "/news-events/diwali-celebrations.webp",
+    "featured": false,
+    "description": "Official coverage of Diwali Celebrations organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "national-innovation-day",
+    "slug": "national-innovation-day",
+    "title": "National Innovation Day",
+    "date": "13 Oct 2025",
+    "month": 10,
+    "year": 2025,
+    "image": "/news-events/national-innovation-day.webp",
+    "featured": false,
+    "description": "Official coverage of National Innovation Day organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "hashedin-pool",
+    "slug": "hashedin-pool",
+    "title": "HashedIn Pool",
+    "date": "06 Oct 2025",
+    "month": 10,
+    "year": 2025,
+    "image": "/news-events/hashedin-pool.webp",
+    "featured": false,
+    "description": "Official coverage of HashedIn Pool organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "drone-workshop",
+    "slug": "drone-workshop",
+    "title": "Drone Workshop",
+    "date": "03 Oct 2025",
+    "month": 10,
+    "year": 2025,
+    "image": "/news-events/drone-workshop.webp",
+    "featured": false,
+    "description": "Official coverage of Drone Workshop organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "yophoria-innovation-challenge",
+    "slug": "yophoria-innovation-challenge",
+    "title": "Yophoria Innovation Challenge",
+    "date": "29 Sep 2025",
+    "month": 9,
+    "year": 2025,
+    "image": "/news-events/yophoria-innovation-challenge.webp",
+    "featured": false,
+    "description": "Official coverage of Yophoria Innovation Challenge organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "hr-meet-2025",
+    "slug": "hr-meet-2025",
+    "title": "HR Meet 2025",
+    "date": "29 Sep 2025",
+    "month": 9,
+    "year": 2025,
+    "image": "/news-events/hr-meet-2025.webp",
+    "featured": false,
+    "description": "Official coverage of HR Meet 2025 organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "rangoli-competition",
+    "slug": "rangoli-competition",
+    "title": "Rangoli Competition",
+    "date": "26 Sep 2025",
+    "month": 9,
+    "year": 2025,
+    "image": "/news-events/rangoli-competition.webp",
+    "featured": false,
+    "description": "Official coverage of Rangoli Competition organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "garba-night",
+    "slug": "garba-night",
+    "title": "Garba Night",
+    "date": "26 Sep 2025",
+    "month": 9,
+    "year": 2025,
+    "image": "/news-events/garba-night.webp",
+    "featured": false,
+    "description": "Official coverage of Garba Night organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "hackathon",
+    "slug": "hackathon",
+    "title": "Hackathon",
+    "date": "25 Sep 2025",
+    "month": 9,
+    "year": 2025,
+    "image": "/news-events/hackathon.webp",
+    "featured": false,
+    "description": "Official coverage of Hackathon organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "brandfolio-crafting-your-career-canvas-the-edge-program",
+    "slug": "brandfolio-crafting-your-career-canvas-the-edge-program",
+    "title": "Brandfolio \u2013 Crafting Your Career Canvas - The EDGE Program",
+    "date": "24 Aug 2025",
+    "month": 8,
+    "year": 2025,
+    "image": "/news-events/brandfolio-crafting-your-career-canvas-the-edge-program.webp",
+    "featured": false,
+    "description": "Official coverage of Brandfolio \u2013 Crafting Your Career Canvas - The EDGE Program organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "2nd-year-to-1st-year-workshop",
+    "slug": "2nd-year-to-1st-year-workshop",
+    "title": "2nd Year to 1st Year Workshop",
+    "date": "20 Aug 2025",
+    "month": 8,
+    "year": 2025,
+    "image": "/news-events/2nd-year-to-1st-year-workshop.webp",
+    "featured": false,
+    "description": "Official coverage of 2nd Year to 1st Year Workshop organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "creative-impact-design-thinking-for-everyday-challenges-the-edge-program",
+    "slug": "creative-impact-design-thinking-for-everyday-challenges-the-edge-program",
+    "title": "Creative Impact: Design Thinking for Everyday Challenges \u2013 The EDGE Program",
+    "date": "17 Aug 2025",
+    "month": 8,
+    "year": 2025,
+    "image": "/news-events/creative-impact-design-thinking-for-everyday-challenges-the-edge-program.webp",
+    "featured": false,
+    "description": "Official coverage of Creative Impact: Design Thinking for Everyday Challenges \u2013 The EDGE Program organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "independence-day",
+    "slug": "independence-day",
+    "title": "Independence Day",
+    "date": "15 Aug 2025",
+    "month": 8,
+    "year": 2025,
+    "image": "/news-events/independence-day.webp",
+    "featured": false,
+    "description": "Official coverage of Independence Day organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "ai-unplugged-edge-program",
+    "slug": "ai-unplugged-edge-program",
+    "title": "AI Unplugged - EDGE Program",
+    "date": "10 Aug 2025",
+    "month": 8,
+    "year": 2025,
+    "image": "/news-events/ai-unplugged-edge-program.webp",
+    "featured": false,
+    "description": "Official coverage of AI Unplugged - EDGE Program organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "lms-orientation-edge-program",
+    "slug": "lms-orientation-edge-program",
+    "title": "LMS Orientation \u2013 Edge Program",
+    "date": "05 Jul 2025",
+    "month": 7,
+    "year": 2025,
+    "image": "/news-events/lms-orientation-edge-program.webp",
+    "featured": false,
+    "description": "Official coverage of LMS Orientation \u2013 Edge Program organized at GLA University campus and online CDOE network."
+  },
+  {
+    "id": "relevance-of-ancient-indian-knowledge-in-todays-world",
+    "slug": "relevance-of-ancient-indian-knowledge-in-todays-world",
+    "title": "Relevance of Ancient Indian Knowledge in Today\u2019s World",
+    "date": "08 Nov 2024",
+    "month": 11,
+    "year": 2025,
+    "image": "/news-events/relevance-of-ancient-indian-knowledge-in-todays-world.webp",
+    "featured": false,
+    "description": "Official coverage of Relevance of Ancient Indian Knowledge in Today\u2019s World organized at GLA University campus and online CDOE network."
+  }
+];
+
+export default eventsList;

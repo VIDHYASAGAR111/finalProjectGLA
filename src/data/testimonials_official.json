@@ -1,0 +1,358 @@
+{
+  "students": [
+    {
+      "id": "student-1",
+      "name": "Yatika Thakur",
+      "degree": "(MBA, Pursuing)",
+      "quote": "As a first-year online MBA student at GLA Online, I’ve found the experience truly enriching. The emphasis on teacher–student interaction ensures a quality education, while the program’s flexibility allows me to balance my professional and academic commitments seamlessly.",
+      "category": "Students",
+      "image": "/testimonials/student-1-yatika_thakur.webp"
+    },
+    {
+      "id": "student-2",
+      "name": "Somya Singh",
+      "degree": "(MBA, Pursuing)",
+      "quote": "I’m happy to be part of the GLA Online MBA program. The supportive faculty, easily accessible study materials, and helpful recorded lectures make it easy to balance work commitments while staying on track. Thank you, GLA Online, for a wonderful learning experience.",
+      "category": "Students",
+      "image": "/testimonials/student-2-somya_singh.webp"
+    },
+    {
+      "id": "student-3",
+      "name": "Elavarasi Kumar",
+      "degree": "(MBA, Pursuing)",
+      "quote": "Following my brother’s recommendation, I joined GLA Online as a postgraduate student and had an excellent experience. The industry-led Masterclass series greatly enriched my learning, and I highly recommend the GLA Online MBA for its balance of professional growth and academic excellence.",
+      "category": "Students",
+      "image": "/testimonials/student-3-elavarasi_kumar.png"
+    },
+    {
+      "id": "student-4",
+      "name": "Venkateswarlu Munagapati",
+      "degree": "(MBA, Pursuing)",
+      "quote": "Choosing GLA’s Online MBA was a pivotal career decision. I needed a program that combined quality education with the flexibility required of a working professional. I highly recommend this program for having a degree with maintaining job.",
+      "category": "Students",
+      "image": "/testimonials/student-4-venkateswarlu_munagapati.webp"
+    },
+    {
+      "id": "student-5",
+      "name": "Shubham Sharma",
+      "degree": "(MBA, Pursuing)",
+      "quote": "GLA’s Online MBA in Business Analytics has been a transformative experience. Thanks to the practical curriculum and supportive faculty, I’m already confident in recommending GLA Online to others, even just one year into my studies.",
+      "category": "Students",
+      "image": "/testimonials/student-5-shubham_sharma.webp"
+    },
+    {
+      "id": "student-6",
+      "name": "Manish Pandit",
+      "degree": "(MBA, Pursuing)",
+      "quote": "GLA’s online platform offers excellent flexibility for balancing work and study. Interactive sessions and case studies ensure the learning is practical, providing a comprehensive education that holds the same value as an on-campus degree.",
+      "category": "Students",
+      "image": "/testimonials/student-6-manish_pandit.webp"
+    },
+    {
+      "id": "student-7",
+      "name": "Priyansh Agrawal",
+      "degree": "(MBA, Pursuing)",
+      "quote": "Choosing the Online MBA in IT at GLA Online has been a pivotal career step. With its focus on emerging technologies and leadership, the program equips tech professionals to navigate the evolving digital landscape and transition into leadership roles.",
+      "category": "Students",
+      "image": "/testimonials/student-7-priyansh_agrawal.webp"
+    },
+    {
+      "id": "student-8",
+      "name": "Vanshika Sharma",
+      "degree": "(MBA, Pursuing)",
+      "quote": "Pursuing a master’s degree seemed impossible while working, but GLA’s online program made it attainable. The flexible schedule and supportive environment have been truly transformative. I am grateful to GLA Online for providing a platform that fosters such meaningful career growth.",
+      "category": "Students",
+      "image": "/testimonials/student-8-vanshika_sharma.webp"
+    },
+    {
+      "id": "student-9",
+      "name": "Kapeesh Garg",
+      "degree": "(MBA, Pursuing)",
+      "quote": "GLA Online’s MBA gave me the strategic direction to scale my business. Its data-driven curriculum improved operational efficiency and resource management, adding a strong layer of professionalism to my ventures. An invaluable program for entrepreneurs focused on sustainable growth.",
+      "category": "Students",
+      "image": "/testimonials/student-9-kapeesh_garg.webp"
+    },
+    {
+      "id": "student-10",
+      "name": "Vinay Sharma",
+      "degree": "(MCA, Pursuing)",
+      "quote": "GLA Online MCA provides advanced theory with practical application, emphasizing emerging technologies like cloud computing and machine learning. Supported by virtual labs and expert mentorship, the program has equipped me to confidently pursue a career in software development and data science.",
+      "category": "Students",
+      "image": "/testimonials/student-10-vinay_sharma.webp"
+    },
+    {
+      "id": "student-11",
+      "name": "Gaurav Ranjan",
+      "degree": "(MCA, Pursuing)",
+      "quote": "The level of support at GLA Online is exceptional. Despite being an online program, I never felt alone. Regular mentor interactions and quick doubt-clearing sessions ensured I stayed on track and mastered the more difficult concepts of computer applications. Thanks, GLA Online, for this wonderful experience.",
+      "category": "Students",
+      "image": "/testimonials/student-11-gaurav_ranjan.webp"
+    },
+    {
+      "id": "student-12",
+      "name": "Bhupendra Madhu",
+      "degree": "(MCA, Pursuing)",
+      "quote": "Pursuing an MCA while working in a fast-paced IT job seemed impossible, but GLA’s 24/7 LMS access changed everything. The recorded lectures and mobile-friendly platform meant that I could learn at my own pace. It is a truly flexible system designed for the 21st-century professional.",
+      "category": "Students",
+      "image": "/testimonials/student-12-bhupendra_madhu.webp"
+    },
+    {
+      "id": "student-13",
+      "name": "Shyam Kumar",
+      "degree": "(MCA, Pursuing)",
+      "quote": "What sets GLA Online apart is its one-on-one mentorship. My industry mentor, a professional with years of experience in Data Science, provided insights that cannot be found in a textbook. These regular interactions have been pivotal in shaping my career roadmap.",
+      "category": "Students",
+      "image": "/testimonials/student-13-shyam_kumar.webp"
+    },
+    {
+      "id": "student-14",
+      "name": "Saurav Singh",
+      "degree": "(MCA, Pursuing)",
+      "quote": "I was worried about feeling isolated in an online program, but the 24/7 technical support and responsive student helpdesk proved me wrong. Whether it’s a login issue or a question about the LMS, the support team is incredibly quick to resolve it, ensuring a smooth and uninterrupted learning journey.",
+      "category": "Students",
+      "image": "/testimonials/student-14-saurav_singh.webp"
+    },
+    {
+      "id": "student-15",
+      "name": "Narayan Das",
+      "degree": "(BBA, Pursuing)",
+      "quote": "Enrolling in GLA’s Online BBA program transformed my view of online learning. The robust e-learning ecosystem matched the rigor of a campus experience and exceeded my expectations. Thank you, GLA Online, for a wonderful experience.",
+      "category": "Students",
+      "image": "/testimonials/student-15-narayan_das.webp"
+    },
+    {
+      "id": "student-16",
+      "name": "Fousiya K",
+      "degree": "(BBA, Pursuing)",
+      "quote": "The learning experience begins with GLA Online’s LMS, a one-stop platform to access course content, track progress, and submit assignments. Its intuitive interface makes self-paced learning seamless and effective. Thank you, GLA Online.",
+      "category": "Students",
+      "image": "/testimonials/student-16-fousiya_k.webp"
+    },
+    {
+      "id": "student-17",
+      "name": "Mrunali Balubhai Patil",
+      "degree": "(BBA, Pursuing)",
+      "quote": "As a stay-at-home parent, I needed a program without rigid schedules. The flexible structure and user-friendly LMS enable me to manage my studies efficiently. So far, my journey with GLA Online has been amazing. Thank you, GLA Online!",
+      "category": "Students",
+      "image": "/testimonials/student-17-mrunali_balubhai_patil.webp"
+    },
+    {
+      "id": "student-18",
+      "name": "Akash Jha",
+      "degree": "(BBA, Pursuing)",
+      "quote": "The ability to take exams from home through GLA Online’s proctored system is invaluable. It saves significant travel time and reduces stress, making the learning experience much more convenient. Overall, it has been an excellent experience.",
+      "category": "Students",
+      "image": "/testimonials/student-18-akash_jha.webp"
+    },
+    {
+      "id": "student-19",
+      "name": "Nishant kumar",
+      "degree": "(BBA, Pursuing)",
+      "quote": "GLA Online provides comprehensive study materials with e-library resources that eliminate the need for external books. The well-organized, user-friendly system makes learning efficient and enjoyable. Thank you, GLA Online!",
+      "category": "Students",
+      "image": "/testimonials/student-19-nishant_kumar.webp"
+    },
+    {
+      "id": "student-20",
+      "name": "Sandip Pakhira",
+      "degree": "(BCA, Pursuing)",
+      "quote": "GLA Online focuses not just on passing exams but also on developing soft skills and communication, which are vital for career growth. With its well-structured platform and supportive mentorship, GLA Online truly makes learning effective and rewarding.",
+      "category": "Students",
+      "image": "/testimonials/student-20-sandip_pakhira.webp"
+    },
+    {
+      "id": "student-21",
+      "name": "Darshika Dubey",
+      "degree": "(BCA, Pursuing)",
+      "quote": "The admission process with GLA Online was seamless. My counsellor, Madam Kim, guided me through every step, making the transition back to education smooth and stress-free. The process was quick, well-organized, and transparent, which made getting started even easier. Many thanks, GLA Online!",
+      "category": "Students",
+      "image": "/testimonials/student-21-darshika_dubey.webp"
+    },
+    {
+      "id": "student-22",
+      "name": "Pardeep Kumar",
+      "degree": "(BCA, Pursuing)",
+      "quote": "The best part of GLA Online is the ‘anywhere, anytime’ access. I travel frequently for family commitments, and as long as I have my laptop, I can attend classes, making it easy to balance my studies with my personal life.",
+      "category": "Students",
+      "image": "/testimonials/student-22-pardeep_kumar.webp"
+    },
+    {
+      "id": "student-23",
+      "name": "Naveen Kumar Gola",
+      "degree": "(BCA, Pursuing)",
+      "quote": "Transitioning from a non-tech background was intimidating at first, but GLA Online’s flexible BCA program allowed me to take extra time on challenging modules like Data Structures without falling behind. Even as a current student, I now feel confident enough to join any tech company.",
+      "category": "Students",
+      "image": "/testimonials/student-23-naveen_kumar_gola.webp"
+    },
+    {
+      "id": "student-24",
+      "name": "Ganesh Kumar",
+      "degree": "(BCA, Pursuing)",
+      "quote": "The CIFA model (Co-creation, Innovation, Focus, Alignment) that GLA Online BCA emphasizes actually shows up in our assignments. The program pushes us to think beyond the textbook. This approach has greatly enhanced my analytical and problem-solving skills. Thanks GLA Online.",
+      "category": "Students",
+      "image": "/testimonials/student-24-ganesh_kumar.webp"
+    },
+    {
+      "id": "student-25",
+      "name": "Dharvantha B",
+      "degree": "B.Com. (Hons.), Pursuing)",
+      "quote": "Living in a remote area with limited access to quality commerce colleges, pursuing a B.Com. (Hons.) degree through GLA Online, a UGC-DEB-recognized program from a NAAC A+ university, has been one of the best decisions for my career.",
+      "category": "Students",
+      "image": "/testimonials/student-25-dharvantha_b.webp"
+    },
+    {
+      "id": "student-26",
+      "name": "Sahil Raj",
+      "degree": "B.Com. (Hons.), Pursuing)",
+      "quote": "I’m pursuing a CA internship alongside my B.Com. (Hons.) at GLA Online. The syllabus is so well-aligned with professional bodies that I often find my notes helpful for my CA preparation. The structured curriculum and supportive faculty make it easier to balance both programs effectively.",
+      "category": "Students",
+      "image": "/testimonials/student-26-sahil_raj.webp"
+    },
+    {
+      "id": "student-27",
+      "name": "Bishal Majumder",
+      "degree": "B.Com. (Hons.), Pursuing)",
+      "quote": "At GLA Online, faculty go beyond slides, using real-life case studies from the Indian economy to explain taxation and auditing in practice. The program’s practical approach and supportive learning environment make studying engaging and effective.",
+      "category": "Students",
+      "image": "/testimonials/student-27-bishal_majumder.webp"
+    },
+    {
+      "id": "student-28",
+      "name": "Sirikonda Govardhan",
+      "degree": "B.Com. (Hons.), Pursuing)",
+      "quote": "Considering the fee structure, the quality of faculty, and the NAAC A+ accreditation, GLA Online B.Com. (Hons.) offers one of the best returns on investment for a commerce degree in India today. As a student, I feel I have made the best decision by choosing GLA Online.",
+      "category": "Students",
+      "image": "/testimonials/student-28-sirikonda_govardhan.webp"
+    },
+    {
+      "id": "student-29",
+      "name": "Astha Gupta",
+      "degree": "B.Com. (Hons.), Pursuing)",
+      "quote": "GLA Online provides access to a massive alumni network. I reached out to a senior who graduated two years ago, and her guidance on which FinTech certifications to pair with my B.Com. (Hons.) was invaluable. As a student, getting this kind of hand-holding from alumni is truly amazing.",
+      "category": "Students",
+      "image": "/testimonials/student-29-astha_gupta.webp"
+    }
+  ],
+  "alumni": [
+    {
+      "id": "alumni-1",
+      "name": "Umesh Pratap Singh",
+      "degree": "(MBA, July 2024)",
+      "quote": "A great experience meeting my colleagues and batchmates at the alumni meet. It was wonderful to reconnect, share experiences, and build stronger professional relationships. The event also provided an excellent opportunity to expand my network by connecting with professionals from different industries.",
+      "category": "Alumni",
+      "image": "/testimonials/alumni-1-umesh_pratap_singh.jpg"
+    },
+    {
+      "id": "alumni-2",
+      "name": "Animesh Nishant",
+      "degree": "(MBA, July 2025)",
+      "quote": "The synergy between live online classes and self-paced learning at GLA Online helped me refine my procurement strategies while maintaining strong performance at PepsiCo. The robust e-learning ecosystem enabled focused skill development directly applicable to my role. Thank you, GLA Online.",
+      "category": "Alumni",
+      "image": "/testimonials/alumni-2-animesh_nishant.webp"
+    },
+    {
+      "id": "alumni-3",
+      "name": "Ashish",
+      "degree": "(MBA, Jan 2025)",
+      "quote": "Precision, flexibility, and relevance define the GLA Online MBA. With over 17 years of global experience, I value programs that truly add impact, and GLA’s curriculum delivers a strong synergy of finance and technology that supports my role at Deloitte. More than a degree, it is a strategic upgrade. Thank you, GLA Online MBA, for an excellent learning experience.",
+      "category": "Alumni",
+      "image": "/testimonials/alumni-3-ashish.webp"
+    },
+    {
+      "id": "alumni-4",
+      "name": "Bhuwan Singh",
+      "degree": "(MBA, July 2025)",
+      "quote": "In the fast-paced health and nutrition industry, agility matters. The GLA Online MBA equipped me with strong consumer insights and strategic skills, enabling confident decisions and scalable growth. For anyone looking to future-proof their career, GLA Online is a right starting point.",
+      "category": "Alumni",
+      "image": "/testimonials/alumni-4-bhuwan_singh.webp"
+    },
+    {
+      "id": "alumni-5",
+      "name": "Rajvikram Saxena",
+      "degree": "(MBA, July 2025)",
+      "quote": "GLA’s Online MBA gave me the big-picture perspective I needed, with a strong focus on ethical leadership and global business. It supported my transition from a functional role to strategic leadership, while industry-led live sessions complemented my 4.5 years in technology consulting and shaped my journey at EY.",
+      "category": "Alumni",
+      "image": "/testimonials/alumni-5-rajvikram_saxena.webp"
+    },
+    {
+      "id": "alumni-6",
+      "name": "Shubham Singh",
+      "degree": "(MBA, July 2024)",
+      "quote": "My Online MBA through CDOE has been a rewarding journey. The flexible learning format, experienced faculty, and well-designed curriculum helped me balance work and studies while enhancing my managerial, analytical, and communication skills. The program has contributed significantly to my professional growth and opened new career opportunities. Thank you, GLA Online Team.",
+      "category": "Alumni",
+      "image": "/testimonials/alumni-6-shubham_singh.webp"
+    },
+    {
+      "id": "alumni-7",
+      "name": "Ankit",
+      "degree": "(MBA, Jan 2025)",
+      "quote": "Managing LMS operations at O.P. Jindal is demanding, and the GLA Online MBA helped me validate my experience within a high-level management framework. I especially valued the focus on the post-AI business environment. It’s more than a degree—it’s a toolkit for the modern manager. Thank you, GLA Online.",
+      "category": "Alumni",
+      "image": "/testimonials/alumni-7-ankit.webp"
+    },
+    {
+      "id": "alumni-8",
+      "name": "Mayank  Kulshreshtha",
+      "degree": "(MBA, July2024)",
+      "quote": "I believe leaders must be lifelong learners. My GLA Online MBA set an example for students and faculty. Its flexible learning, live industry sessions, and blend of theory and practice make it a benchmark for online postgraduate education in India. Thank you, GLA Online, for this transformative experience and I recommend to all professionals.",
+      "category": "Alumni",
+      "image": "/testimonials/alumni-8-mayank__kulshreshtha.webp"
+    },
+    {
+      "id": "alumni-9",
+      "name": "Vineet Kumar",
+      "degree": "(MBA, July 2024)",
+      "quote": "The financial world moves fast, and GLA Online keeps pace. As a manager at IDFC Bank, I’ve found the MBA’s industry-relevant, practical curriculum bridges traditional banking with modern analytics, enabling me to deliver fresh, effective insights every day. Thank you, GLA Online.",
+      "category": "Alumni",
+      "image": "/testimonials/alumni-9-vineet_kumar.webp"
+    },
+    {
+      "id": "alumni-10",
+      "name": "Anuj Kumar",
+      "degree": "(MBA, July 2024)",
+      "quote": "For corporate professionals where time is limited, GLA Online offers the perfect solution. The program fit seamlessly with my schedule at TLG India, helping me strengthen business acumen and leadership communication to drive better team results. A truly impactful program for modern leaders.",
+      "category": "Alumni",
+      "image": "/testimonials/alumni-10-anuj_kumar.webp"
+    },
+    {
+      "id": "alumni-11",
+      "name": "Shruti Sharma",
+      "degree": "(MBA, Jan 2024)",
+      "quote": "When choosing an online MBA, I looked for credibility, affordability, and job relevance. As a GLA Online alumna since my BBA, I trusted the curriculum, and its focus on industry-specific skills and professional networks has supported my success at Vinovo Software Services. Thank you, GLA Online.",
+      "category": "Alumni",
+      "image": "/testimonials/alumni-11-shruti_sharma.webp"
+    },
+    {
+      "id": "alumni-12",
+      "name": "Deepak Bhadauria",
+      "degree": "(MBA, 2026)",
+      "quote": "DEEPAK BHADAURIA My journey with GLA University has been truly transformative. Having completed my B.Com in 2018, graduating from the Online MBA program in 2026 marks another proud milestone in my academic journey with the institution. CDOE offered exceptional flexibility, enabling me to pursue higher education seamlessly alongside my professional commitments. The industry-relevant curriculum, dedicated faculty support, and advanced digital learning platform have significantly strengthened my managerial acumen and corporate knowledge.\r\nI am proud to be a double graduate of GLA University — a testament to the institution's enduring role in shaping my academic and professional growth.",
+      "category": "Alumni",
+      "image": "/testimonials/alumni-12-deepak_bhadauria.webp"
+    },
+    {
+      "id": "alumni-13",
+      "name": "Annant Ojha",
+      "degree": "(MBA, 2025)",
+      "quote": "ANNANT OJHA Pursuing my MBA through GLA University's Centre for Distance and Online Education (CDOE) has been a truly transformative experience. The program offered the ideal blend of academic rigor and scheduling flexibility, enabling me to balance my professional commitments seamlessly with my studies. A comprehensive curriculum, complemented by interactive online resources and expert faculty guidance, deepened my understanding of core business strategies and management principles.\r\nThrough CDOE, I have significantly strengthened my leadership capabilities, expanded my professional network, and gained the confidence to accelerate my career growth. It truly bridges the gap between quality education and practical career advancement.",
+      "category": "Alumni",
+      "image": "/testimonials/alumni-13-annant_ojha.jpg"
+    },
+    {
+      "id": "alumni-14",
+      "name": "Shivam Singh",
+      "degree": "(MBA, 2024)",
+      "quote": "SHIVAM SINGH My experience with the Centre for Distance and Online Education (CDOE) has been highly rewarding and enriching. A well-structured curriculum, flexible learning approach, and easy access to digital study materials enabled me to effectively balance my MBA studies with my professional commitments. The faculty were knowledgeable and consistently supportive, offering valuable guidance throughout the program. The user-friendly online learning platform made it convenient to attend lectures, access resources, and complete assignments in a timely manner.\r\nCDOE has deepened my knowledge of business management, sharpened my analytical and decision-making skills, and strengthened my overall confidence. I am truly grateful for this learning journey and the opportunities it has created for my personal and professional growth.",
+      "category": "Alumni",
+      "image": "/testimonials/alumni-14-shivam_singh.webp"
+    },
+    {
+      "id": "alumni-15",
+      "name": "Sajal jain",
+      "degree": "(MBA-  MASTER OF BUSINESS ADMINISTRATION, 2024)",
+      "quote": "SAJAL JAIN Pursuing my MBA significantly accelerated both my personal and professional development. The journey pushed me to refine my time management skills, enabling me to effectively balance demanding coursework with ongoing career responsibilities. Through this experience, I developed a sharper strategic mindset, advanced problem-solving capabilities, and the confidence to lead complex projects.\r\nI learned to analyze business challenges from a holistic perspective — an ability that has directly enhanced my day-to-day decision-making at work. Ultimately, this program has transformed the way I approach leadership, equipping me with the resilience and specialised competencies needed to drive meaningful value in my career",
+      "category": "Alumni",
+      "image": "/testimonials/alumni-15-sajal_jain.webp"
+    }
+  ]
+}
