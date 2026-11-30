@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 70" width="100%" height="100%">
+    <g transform="translate(25, 14)">
+      <!-- Amdocs distinctive glyph -->
+      <path d="M12 10 Q28 8 28 22 Q28 34 12 34 Q2 34 2 24 L10 24 Q10 28 16 28 Q20 28 20 22 Q20 16 14 16 L12 16 Z" fill="#d91b5c" />
+      <circle cx="35" cy="30" r="4.5" fill="#fdb913" />
+      <text x="46" y="32" fill="#1b1c20" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="25" letter-spacing="-0.5">amdocs</text>
+    </g>
+  </svg>

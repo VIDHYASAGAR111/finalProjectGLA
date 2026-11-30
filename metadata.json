@@ -1,0 +1,6 @@
+{
+  "name": "GLA Online University",
+  "description": "Official online education portal of GLA Online University offering UGC-entitled and NAAC A+ accredited MBA, MCA, BBA, BCA, and B.Com (Hons.) programs with 100% placement assistance and no-cost EMI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

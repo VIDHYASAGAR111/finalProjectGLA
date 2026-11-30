@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 70" width="100%" height="100%">
+    <g transform="translate(30, 8)">
+      <rect x="0" y="0" width="52" height="52" fill="#0060aa" rx="3" />
+      <!-- Sunburst inside blue tile -->
+      <circle cx="16" cy="16" r="6" fill="#ffcc00" />
+      <path d="M16 4 L16 8 M16 24 L16 28 M4 16 L8 16 M24 16 L28 16 M8 8 L11 11 M21 21 L24 24 M8 24 L11 21 M21 11 L24 8" stroke="#ffcc00" stroke-width="2" />
+      <text x="24" y="44" fill="#ffffff" font-family="'Arial Black', Arial, sans-serif" font-size="18" font-weight="900">C&amp;S</text>
+      <text x="60" y="34" fill="#0060aa" font-family="Arial, sans-serif" font-weight="bold" font-size="16">electric</text>
+    </g>
+  </svg>

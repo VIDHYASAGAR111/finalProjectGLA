@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 70" width="100%" height="100%">
+    <g transform="translate(20, 8)">
+      <rect x="0" y="0" width="160" height="54" rx="3" fill="#ffdd00" />
+      <text x="80" y="28" fill="#000000" font-family="'Arial Black', Arial, sans-serif" font-style="italic" font-weight="900" font-size="22" letter-spacing="-0.5" text-anchor="middle">UltraTech</text>
+      <rect x="15" y="34" width="130" height="12" fill="#000000" />
+      <text x="80" y="43" fill="#ffffff" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="9" letter-spacing="3" text-anchor="middle">CEMENT</text>
+    </g>
+  </svg>

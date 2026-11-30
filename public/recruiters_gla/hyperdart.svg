@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 70" width="100%" height="100%">
+    <g transform="translate(25, 20)">
+      <text x="75" y="24" fill="#e95432" font-family="'Comfortaa', 'Segoe UI', Arial, sans-serif" font-weight="bold" font-size="28" text-anchor="middle">hyper<tspan fill="#ff7f50">Dart</tspan></text>
+    </g>
+  </svg>

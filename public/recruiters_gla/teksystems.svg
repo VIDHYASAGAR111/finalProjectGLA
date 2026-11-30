@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 70" width="100%" height="100%">
+    <g transform="translate(25, 10)">
+      <rect x="0" y="0" width="150" height="50" fill="#ebebeb" rx="3" />
+      <!-- Arrowhead -->
+      <polygon points="12,25 22,17 18,25 22,33" fill="#f37023" />
+      <polygon points="18,25 28,17 24,25 28,33" fill="#004c97" />
+      <text x="32" y="32" fill="#002d5b" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="18">TEK</text>
+      <text x="76" y="32" fill="#002d5b" font-family="Arial, sans-serif" font-size="17">systems</text>
+    </g>
+  </svg>

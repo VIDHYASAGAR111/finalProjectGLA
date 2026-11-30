@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 70" width="100%" height="100%">
+    <g transform="translate(50, 4)">
+      <rect x="0" y="0" width="100" height="62" fill="#ffffff" stroke="#d32027" stroke-width="2" rx="3"/>
+      <circle cx="50" cy="28" r="16" fill="#008253"/>
+      <circle cx="50" cy="28" r="12" fill="#ffffff"/>
+      <text x="50" y="32" fill="#d32027" font-family="Arial, sans-serif" font-weight="bold" font-size="9" text-anchor="middle">BALDEO</text>
+      <text x="50" y="48" fill="#000000" font-family="Arial, sans-serif" font-weight="bold" font-size="5.5" text-anchor="middle">PUBLIC SCHOOL</text>
+      <text x="50" y="56" fill="#333333" font-family="Arial, sans-serif" font-size="4.5" text-anchor="middle">BALDEO, MATHURA</text>
+    </g>
+  </svg>

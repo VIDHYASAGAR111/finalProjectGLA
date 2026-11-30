@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 70" width="100%" height="100%">
+    <g transform="translate(20, 12)">
+      <!-- Cyan 3D Ribbon -->
+      <path d="M12 34 L32 6 L44 34 Z" fill="#00b4d8" />
+      <path d="M22 34 L32 18 L38 34 Z" fill="#ffffff" />
+      <rect x="25" y="32" width="55" height="4" rx="2" fill="#00b4d8" />
+      <text x="88" y="34" fill="#0077b6" font-family="Arial, sans-serif" font-weight="bold" font-size="11" letter-spacing="1.5">ASTREA IT</text>
+    </g>
+  </svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 70" width="100%" height="100%">
+    <g transform="translate(15, 10)">
+      <rect x="4" y="4" width="28" height="28" fill="none" stroke="#d32027" stroke-width="2" />
+      <polygon points="12,12 24,12 18,24" fill="#d32027" />
+      <text x="38" y="20" fill="#d32027" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="14">PADMINI VNA</text>
+      <text x="38" y="34" fill="#222222" font-family="Arial, sans-serif" font-weight="bold" font-size="9">Mechatronics Pvt Ltd.</text>
+    </g>
+  </svg>

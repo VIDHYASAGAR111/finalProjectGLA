@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 70" width="100%" height="100%">
+    <g transform="translate(30, 14)">
+      <circle cx="16" cy="14" r="4.5" fill="#0099d8" />
+      <path d="M10 24 Q18 20 18 34" stroke="#777777" stroke-width="2.5" fill="none" />
+      <text x="26" y="30" fill="#1b1c20" font-family="'Trebuchet MS', Arial, sans-serif" font-size="24" font-weight="bold">infogain</text>
+    </g>
+  </svg>

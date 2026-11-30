@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 70" width="100%" height="100%">
+    <g transform="translate(40, 10)">
+      <!-- Flower petal cluster -->
+      <circle cx="48" cy="10" r="4.5" fill="#f37023" />
+      <circle cx="58" cy="14" r="4.5" fill="#00a88f" />
+      <circle cx="58" cy="24" r="4.5" fill="#0072bc" />
+      <circle cx="48" cy="22" r="4.5" fill="#8dc63f" />
+      <text x="45" y="38" fill="#1b365d" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="25" text-anchor="middle">kony</text>
+      <text x="45" y="48" fill="#666666" font-family="Arial, sans-serif" font-size="8" text-anchor="middle">Stay Ahead</text>
+    </g>
+  </svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 70" width="100%" height="100%">
+    <g transform="translate(15, 15)">
+      <!-- AS ribbon emblem -->
+      <path d="M5 25 C10 10, 20 8, 25 16 C30 24, 20 32, 10 32 Z" fill="none" stroke="#d32027" stroke-width="3" />
+      <path d="M22 15 C28 8, 38 12, 38 22 C38 32, 28 35, 20 30" fill="none" stroke="#0072bc" stroke-width="3" />
+      <text x="48" y="28" fill="#d32027" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="20">Adstacks</text>
+      <text x="145" y="27" fill="#333333" font-family="Arial, sans-serif" font-size="11">Media</text>
+    </g>
+  </svg>

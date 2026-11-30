@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="100%" height="100%">
+  <!-- UGC-DEB Logo matching the exact reference screenshot -->
+  <g transform="translate(120, 52)">
+    <!-- Sun rays / Chakra outer ring -->
+    <circle cx="0" cy="0" r="28" fill="none" stroke="#D35400" stroke-width="2.5"/>
+    <circle cx="0" cy="0" r="24" fill="none" stroke="#D35400" stroke-width="1.2"/>
+    <circle cx="0" cy="0" r="6" fill="#D35400"/>
+    <!-- 16 spokes / rays -->
+    <g stroke="#D35400" stroke-width="1.5">
+      <line x1="0" y1="-24" x2="0" y2="24"/>
+      <line x1="-24" y1="0" x2="24" y2="0"/>
+      <line x1="-17" y1="-17" x2="17" y2="17"/>
+      <line x1="-17" y1="17" x2="17" y2="-17"/>
+      <line x1="-9" y1="-22" x2="9" y2="22"/>
+      <line x1="-22" y1="-9" x2="22" y2="9"/>
+      <line x1="-22" y1="9" x2="22" y2="-9"/>
+      <line x1="-9" y1="22" x2="9" y2="-22"/>
+    </g>
+    <!-- Outer flame / triangle rays -->
+    <path d="M 0 -28 L -3 -34 L 3 -34 Z" fill="#D35400"/>
+    <path d="M 0 28 L -3 34 L 3 34 Z" fill="#D35400"/>
+    <path d="M -28 0 L -34 -3 L -34 3 Z" fill="#D35400"/>
+    <path d="M 28 0 L 34 -3 L 34 3 Z" fill="#D35400"/>
+    <path d="M -20 -20 L -25 -25 L -19 -26 Z" fill="#D35400"/>
+    <path d="M 20 -20 L 25 -25 L 19 -26 Z" fill="#D35400"/>
+    <path d="M -20 20 L -25 25 L -19 26 Z" fill="#D35400"/>
+    <path d="M 20 20 L 25 25 L 19 26 Z" fill="#D35400"/>
+  </g>
+  <!-- Motto -->
+  <text x="120" y="102" font-family="'Noto Sans Devanagari', 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#C0392B" text-anchor="middle" letter-spacing="0.5">ज्ञान-विज्ञान विमुक्तये</text>
+  <!-- UGC-DEB -->
+  <text x="120" y="128" font-family="'Arial Black', 'Segoe UI', sans-serif" font-size="19" font-weight="900" fill="#D35400" text-anchor="middle" letter-spacing="1">UGC-DEB</text>
+</svg>

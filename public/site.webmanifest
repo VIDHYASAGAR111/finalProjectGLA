@@ -1,0 +1,24 @@
+{
+  "name": "GLA Online University",
+  "short_name": "GLA Online",
+  "description": "Official online education portal of GLA Online University offering UGC-entitled and NAAC A+ accredited MBA, MCA, BBA, BCA, and B.Com (Hons.) programs.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#024b30",
+  "background_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/favicon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/gla-crest-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

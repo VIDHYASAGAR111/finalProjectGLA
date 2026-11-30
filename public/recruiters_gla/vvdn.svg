@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 70" width="100%" height="100%">
+    <g transform="translate(20, 12)">
+      <!-- 3D Cyan Diamond -->
+      <polygon points="20,8 36,16 20,24 4,16" fill="#00b4d8" />
+      <polygon points="4,16 20,24 20,38 4,30" fill="#0077b6" />
+      <polygon points="20,24 36,16 36,30 20,38" fill="#90e0ef" />
+      <text x="44" y="26" fill="#03045e" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="22">VVDN</text>
+      <text x="44" y="37" fill="#03045e" font-family="Arial, sans-serif" font-weight="bold" font-size="7.5" letter-spacing="1.5">TECHNOLOGIES</text>
+    </g>
+  </svg>

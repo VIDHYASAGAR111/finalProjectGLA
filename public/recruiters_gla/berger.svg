@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 70" width="100%" height="100%">
+    <g transform="translate(50, 8)">
+      <path d="M5 6 L95 6 L88 40 L50 52 L12 40 Z" fill="#fffbe6" stroke="#2b3990" stroke-width="2" />
+      <text x="50" y="14" fill="#666666" font-family="Arial, sans-serif" font-size="5.5" text-anchor="middle">Since 1760</text>
+      <text x="50" y="24" fill="#d8232a" font-family="'Brush Script MT', cursive, serif" font-size="13" text-anchor="middle">Lewis</text>
+      <text x="50" y="36" fill="#0b2341" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="16" letter-spacing="1" text-anchor="middle">Berger</text>
+      <text x="50" y="44" fill="#333333" font-family="Arial, sans-serif" font-size="4.5" text-anchor="middle">Paint your imagination</text>
+    </g>
+  </svg>

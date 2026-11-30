@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 70" width="100%" height="100%">
+    <g transform="translate(20, 12)">
+      <rect x="0" y="4" width="46" height="42" rx="6" fill="#f36c21" />
+      <text x="23" y="35" fill="#ffffff" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="28" text-anchor="middle">10</text>
+      <text x="56" y="35" fill="#444444" font-family="'Helvetica Neue', Arial, sans-serif" font-weight="300" font-size="30" letter-spacing="0.5">times</text>
+    </g>
+  </svg>

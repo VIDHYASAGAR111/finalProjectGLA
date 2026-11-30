@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: gla-university-online
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_URL
+        value: https://glauniversity.online
+      - key: OWNER_ADMIN_EMAIL
+        value: vidyasagarchaurasiya38@gmail.com
+      - key: LEAD_NOTIFICATION_EMAIL
+        value: onlineadmissionguide@gmail.com
+      - key: SESSION_SECRET
+        generateValue: true
