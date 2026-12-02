@@ -391,6 +391,7 @@ export default function AboutOverviewPage({ onNavigate, onOpenApply }) {
               muted
               loop
               playsInline
+              preload="metadata"
             >
               <source src="/about-us/world-map.mp4" type="video/mp4" />
             </video>

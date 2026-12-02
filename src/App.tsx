@@ -2,8 +2,9 @@ import React, { useState, useEffect, Suspense, lazy } from 'react';
 import Navbar from './components/layout/Navbar.js';
 import MobileMenu from './components/layout/MobileMenu.js';
 import Footer from './components/layout/Footer.js';
-import SearchModal from './components/common/SearchModal.js';
-import AdmissionPopup from './components/popup/AdmissionPopup.js';
+
+const SearchModal = lazy(() => import('./components/common/SearchModal.js'));
+const AdmissionPopup = lazy(() => import('./components/popup/AdmissionPopup.js'));
 
 // Primary Home Page (eagerly loaded for optimal LCP/FCP)
 import HomePage from './pages/HomePage.js';
@@ -693,15 +694,21 @@ export default function App() {
         onOpenApply={() => openApply()}
       />
 
-      {/* Interactive Global Search Modal */}
-      <SearchModal
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-        onNavigate={navigate}
-      />
+      {/* Interactive Global Search Modal (lazy-loaded only when opened) */}
+      {isSearchOpen && (
+        <Suspense fallback={null}>
+          <SearchModal
+            isOpen={isSearchOpen}
+            onClose={() => setIsSearchOpen(false)}
+            onNavigate={navigate}
+          />
+        </Suspense>
+      )}
 
-      {/* Timed & Triggered Lead Generation Admission Popup */}
-      <AdmissionPopup />
+      {/* Timed & Triggered Lead Generation Admission Popup (lazy-loaded) */}
+      <Suspense fallback={null}>
+        <AdmissionPopup />
+      </Suspense>
 
       {/* Floating Action Strip for inner pages */}
       {currentPath !== '/' && (

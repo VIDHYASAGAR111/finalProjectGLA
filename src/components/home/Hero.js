@@ -218,6 +218,7 @@ function EnquiryForm({
 
 export default function Hero({ onApply, onNavigate }) {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [mountedSlides, setMountedSlides] = useState(() => new Set([0]));
   const [isFormVisible, setIsFormVisible] = useState(true);
   const [formData, setFormData] = useState({
     name: '',
@@ -291,8 +292,31 @@ export default function Hero({ onApply, onNavigate }) {
   const activeSlide = slides[currentSlide] || slides[0];
 
   useEffect(() => {
+    const preloadTimer = setTimeout(() => {
+      setMountedSlides((prev) => {
+        const nextIdx = (currentSlide + 1) % totalSlides;
+        if (prev.has(currentSlide) && prev.has(nextIdx)) return prev;
+        const updated = new Set(prev);
+        updated.add(currentSlide);
+        updated.add(nextIdx);
+        return updated;
+      });
+    }, 1800);
+    return () => clearTimeout(preloadTimer);
+  }, [currentSlide, totalSlides]);
+
+  useEffect(() => {
     const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % totalSlides);
+      setCurrentSlide((prev) => {
+        const next = (prev + 1) % totalSlides;
+        setMountedSlides((s) => {
+          if (s.has(next)) return s;
+          const updated = new Set(s);
+          updated.add(next);
+          return updated;
+        });
+        return next;
+      });
     }, 7000);
     return () => clearInterval(timer);
   }, [totalSlides]);
@@ -409,6 +433,9 @@ export default function Hero({ onApply, onNavigate }) {
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
           {slides.map((slide, idx) => {
             const isActive = idx === currentSlide;
+            if (!isActive && !mountedSlides.has(idx)) {
+              return null;
+            }
             return (
               <div
                 key={slide.id}
@@ -428,7 +455,7 @@ export default function Hero({ onApply, onNavigate }) {
                     alt={slide.alt}
                     className="w-full h-full hero-banner-img select-none transition-opacity duration-700"
                     loading={idx === 0 ? 'eager' : 'lazy'}
-                    fetchPriority={idx === 0 ? 'high' : 'auto'}
+                    fetchPriority={idx === 0 ? 'high' : 'low'}
                     decoding={idx === 0 ? 'sync' : 'async'}
                   />
                 </div>

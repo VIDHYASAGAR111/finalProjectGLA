@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, X, ExternalLink } from 'lucide-react';
 
 export const authenticMastersData = [
@@ -97,7 +97,7 @@ export function MeetTheMasters({ onNavigate }) {
                 title="View All Masters"
                 aria-label="View All Masters"
               >
-                <img src="/siteassets/images/b-pluse-icon.svg" alt="pluse-icon" />
+                <img src="/siteassets/images/b-pluse-icon.svg" alt="pluse-icon" loading="lazy" decoding="async" />
               </button>
             </h2>
 
@@ -165,6 +165,8 @@ export function MeetTheMasters({ onNavigate }) {
                         src="/faculty/faculty-video-icon.svg"
                         alt="faculty-video-icon"
                         className="img-fluid"
+                        loading="lazy"
+                        decoding="async"
                       />
                     </button>
                   </div>
@@ -299,6 +301,28 @@ export function MeetTheMasters({ onNavigate }) {
 }
 
 export function OurPresence({ onNavigate }) {
+  const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
+  const videoWrapRef = React.useRef(null);
+
+  useEffect(() => {
+    const el = videoWrapRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setShouldLoadVideo(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShouldLoadVideo(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '300px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <>
       {/* Authentic Our Presence Section */}
@@ -321,24 +345,25 @@ export function OurPresence({ onNavigate }) {
                   className="img-fluid image"
                   alt="GLA Online Student pointing towards India map"
                   loading="lazy"
+                  decoding="async"
                 />
               </figure>
             </div>
 
-            {/* Col 3: India Map animated video */}
-            <div className="presence_map" id="presence_map">
+            {/* Col 3: India Map animated video (lazy-loaded near viewport) */}
+            <div className="presence_map" id="presence_map" ref={videoWrapRef}>
               <figure>
                 <video
                   width="100%"
                   height="100%"
-                  autoPlay
+                  autoPlay={shouldLoadVideo}
                   muted
                   loop
                   playsInline
-                  preload="auto"
+                  preload="none"
                   aria-label="Map showing GLA Online presence across India"
                 >
-                  <source src="/presence/indian-map03.mp4" type="video/mp4" />
+                  {shouldLoadVideo && <source src="/presence/indian-map03.mp4" type="video/mp4" />}
                 </video>
               </figure>
             </div>

@@ -54,6 +54,7 @@ import {
   extractContentHeadings,
   inferCourseFromBlog,
   isSafeBlogUrl,
+  normalizeBlogLinkUrl,
 } from '../../lib/blogSeo.js';
 import { UNIVERSITY_CONFIG } from '../../lib/constants.js';
 import { BlogRichContent, FaqAccordion } from '../common/BlogRichContent.js';
@@ -185,7 +186,7 @@ function inlineMdToHtml(text = '') {
     .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label, href) => {
-      const cleanHref = String(href || '').trim();
+      const cleanHref = String(href || '').replace(/&amp;/g, '&').trim();
       return isSafeBlogUrl(cleanHref)
         ? `<a href="${escapeEditorText(cleanHref)}">${label}</a>`
         : label;
@@ -462,6 +463,13 @@ export default function BlogEditorView({
     subtext: '',
     button: '',
   });
+  const [showLinkModal, setShowLinkModal] = useState(false);
+  const [linkModalInputs, setLinkModalInputs] = useState({
+    text: '',
+    url: '',
+  });
+  const [linkModalError, setLinkModalError] = useState('');
+  const [editingLinkActive, setEditingLinkActive] = useState(false);
 
   // Tags chip input
   const [tagInput, setTagInput] = useState('');
@@ -480,6 +488,11 @@ export default function BlogEditorView({
   const visualEditorRef = useRef(null);
   const sourceTextareaRef = useRef(null);
   const savedRangeRef = useRef(null);
+  const latestEditorSelectionRef = useRef(null);
+  const savedLinkRangeRef = useRef(null);
+  const savedLinkInitialTextRef = useRef('');
+  const editingLinkNodeRef = useRef(null);
+  const savedSourceSelectionRef = useRef(null);
   const editingLeadFormNodeRef = useRef(null);
   const siteOrigin = typeof window !== 'undefined' ? window.location.origin : '';
 
@@ -620,15 +633,207 @@ export default function BlogEditorView({
     syncFromVisualEditor();
   };
 
+  const captureVisualSelection = () => {
+    if (sourceMode || typeof window === 'undefined' || !visualEditorRef.current) return null;
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0) {
+      const range = sel.getRangeAt(0);
+      if (visualEditorRef.current.contains(range.commonAncestorContainer)) {
+        const cloned = range.cloneRange();
+        latestEditorSelectionRef.current = cloned;
+        return cloned;
+      }
+    }
+    return latestEditorSelectionRef.current;
+  };
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const onSelectionChange = () => {
+      if (sourceMode || !visualEditorRef.current) return;
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
+      const range = sel.getRangeAt(0);
+      if (visualEditorRef.current.contains(range.commonAncestorContainer)) {
+        latestEditorSelectionRef.current = range.cloneRange();
+      }
+    };
+    document.addEventListener('selectionchange', onSelectionChange);
+    return () => document.removeEventListener('selectionchange', onSelectionChange);
+  }, [sourceMode]);
+
   const handleInsertLink = () => {
     setOpenMenu('');
-    const href = typeof window !== 'undefined' ? window.prompt('Enter link URL (e.g. /program/online-mba or https://...):', '/program/online-mba') : '';
-    if (!href || !isSafeBlogUrl(href.trim())) return;
+    setLinkModalError('');
+    editingLinkNodeRef.current = null;
+    setEditingLinkActive(false);
+
     if (sourceMode) {
-      insertTokenIntoEditor(`[SELECTED](${href.trim()})`);
-    } else {
-      execEditorCmd('createLink', href.trim());
+      const ta = sourceTextareaRef.current;
+      const start = ta?.selectionStart ?? draft.content.length;
+      const end = ta?.selectionEnd ?? draft.content.length;
+      const selected = draft.content.slice(start, end);
+      savedSourceSelectionRef.current = { start, end };
+      savedLinkInitialTextRef.current = selected;
+      setLinkModalInputs({
+        text: selected,
+        url: '',
+      });
+      setShowLinkModal(true);
+      return;
     }
+
+    const activeRange = captureVisualSelection();
+    let initialText = '';
+    let initialUrl = '';
+
+    if (activeRange && visualEditorRef.current?.contains(activeRange.commonAncestorContainer)) {
+      savedLinkRangeRef.current = activeRange.cloneRange();
+      const baseNode =
+        activeRange.startContainer.nodeType === 1
+          ? activeRange.startContainer
+          : activeRange.startContainer.parentElement;
+      const existingAnchor = baseNode?.closest ? baseNode.closest('a') : null;
+      if (existingAnchor && visualEditorRef.current.contains(existingAnchor)) {
+        editingLinkNodeRef.current = existingAnchor;
+        setEditingLinkActive(true);
+        initialText = existingAnchor.textContent || '';
+        initialUrl = existingAnchor.getAttribute('href') || '';
+      } else {
+        initialText = activeRange.toString();
+      }
+    } else {
+      savedLinkRangeRef.current = null;
+    }
+
+    savedLinkInitialTextRef.current = initialText;
+    setLinkModalInputs({
+      text: initialText,
+      url: initialUrl,
+    });
+    setShowLinkModal(true);
+  };
+
+  const handleConfirmLinkInsert = (e) => {
+    e.preventDefault();
+    setLinkModalError('');
+    const normalizedUrl = normalizeBlogLinkUrl(linkModalInputs.url);
+    if (!normalizedUrl) {
+      setLinkModalError('Please enter a valid URL starting with https://, http://, or / (e.g. /program/online-mba).');
+      return;
+    }
+    const desiredText = linkModalInputs.text.trim();
+
+    if (sourceMode) {
+      const pos = savedSourceSelectionRef.current || {
+        start: draft.content.length,
+        end: draft.content.length,
+      };
+      const label = desiredText || normalizedUrl;
+      const snippet = `[${label}](${normalizedUrl})`;
+      const nextContent = draft.content.slice(0, pos.start) + snippet + draft.content.slice(pos.end);
+      updateField('content', nextContent);
+      savedSourceSelectionRef.current = null;
+      setShowLinkModal(false);
+      return;
+    }
+
+    const editorEl = visualEditorRef.current;
+    if (!editorEl) {
+      setShowLinkModal(false);
+      return;
+    }
+
+    editorEl.focus();
+
+    if (editingLinkNodeRef.current && editorEl.contains(editingLinkNodeRef.current)) {
+      const anchorEl = editingLinkNodeRef.current;
+      anchorEl.setAttribute('href', normalizedUrl);
+      if (desiredText && desiredText !== (anchorEl.textContent || '').trim()) {
+        anchorEl.textContent = desiredText;
+      } else if (!anchorEl.textContent?.trim()) {
+        anchorEl.textContent = normalizedUrl;
+      }
+      editingLinkNodeRef.current = null;
+      syncFromVisualEditor();
+      setShowLinkModal(false);
+      return;
+    }
+
+    const range = savedLinkRangeRef.current;
+    const anchorEl = document.createElement('a');
+    anchorEl.setAttribute('href', normalizedUrl);
+
+    if (range && editorEl.contains(range.commonAncestorContainer)) {
+      const hadSelection = !range.collapsed;
+      const extractedStr = range.toString();
+      const sel = window.getSelection();
+
+      if (hadSelection && (!desiredText || desiredText === savedLinkInitialTextRef.current || desiredText === extractedStr)) {
+        const frag = range.extractContents();
+        frag.querySelectorAll?.('a').forEach((nested) => {
+          const textNode = document.createTextNode(nested.textContent || '');
+          nested.replaceWith(textNode);
+        });
+        anchorEl.appendChild(frag);
+        if (!anchorEl.textContent?.trim()) {
+          anchorEl.textContent = desiredText || normalizedUrl;
+        }
+        range.insertNode(anchorEl);
+      } else {
+        range.deleteContents();
+        anchorEl.textContent = desiredText || extractedStr || normalizedUrl;
+        range.insertNode(anchorEl);
+      }
+
+      if (sel) {
+        const afterRange = document.createRange();
+        afterRange.setStartAfter(anchorEl);
+        afterRange.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(afterRange);
+        latestEditorSelectionRef.current = afterRange.cloneRange();
+      }
+    } else {
+      anchorEl.textContent = desiredText || normalizedUrl;
+      const lastBlock = editorEl.lastElementChild;
+      if (lastBlock && ['P', 'DIV'].includes(lastBlock.tagName)) {
+        lastBlock.appendChild(document.createTextNode(' '));
+        lastBlock.appendChild(anchorEl);
+      } else {
+        const p = document.createElement('p');
+        p.appendChild(anchorEl);
+        editorEl.appendChild(p);
+      }
+    }
+
+    savedLinkRangeRef.current = null;
+    syncFromVisualEditor();
+    setShowLinkModal(false);
+  };
+
+  const handleRemoveLink = () => {
+    setOpenMenu('');
+    if (sourceMode) return;
+    const editorEl = visualEditorRef.current;
+    if (!editorEl) return;
+    editorEl.focus();
+    const activeRange = captureVisualSelection();
+    if (activeRange && editorEl.contains(activeRange.commonAncestorContainer)) {
+      const baseNode =
+        activeRange.startContainer.nodeType === 1
+          ? activeRange.startContainer
+          : activeRange.startContainer.parentElement;
+      const anchor = baseNode?.closest ? baseNode.closest('a') : null;
+      if (anchor && editorEl.contains(anchor)) {
+        const frag = document.createDocumentFragment();
+        while (anchor.firstChild) frag.appendChild(anchor.firstChild);
+        anchor.replaceWith(frag);
+        syncFromVisualEditor();
+        return;
+      }
+    }
+    execEditorCmd('unlink');
   };
 
   const handleInsertTable = () => {
@@ -1254,6 +1459,10 @@ export default function BlogEditorView({
                     <div key={menu.key} className="relative">
                       <button
                         type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          captureVisualSelection();
+                        }}
                         onClick={() => setOpenMenu((m) => (m === menu.key ? '' : menu.key))}
                         className="px-2 py-1 rounded hover:bg-gray-100 text-gray-700 font-medium cursor-pointer"
                       >
@@ -1265,6 +1474,7 @@ export default function BlogEditorView({
                             <button
                               key={it.label}
                               type="button"
+                              onMouseDown={(e) => e.preventDefault()}
                               onClick={it.action}
                               className="w-full text-left px-3 py-1.5 text-xs hover:bg-slate-100 text-gray-800 cursor-pointer"
                             >
@@ -1283,6 +1493,7 @@ export default function BlogEditorView({
                 <button
                   type="button"
                   title="Undo"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => execEditorCmd('undo')}
                   className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer"
                 >
@@ -1291,6 +1502,7 @@ export default function BlogEditorView({
                 <button
                   type="button"
                   title="Redo"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => execEditorCmd('redo')}
                   className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer"
                 >
@@ -1323,6 +1535,7 @@ export default function BlogEditorView({
                 <button
                   type="button"
                   title="Bold"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => execEditorCmd('bold')}
                   className="p-1.5 rounded hover:bg-gray-100 text-gray-800 cursor-pointer"
                 >
@@ -1331,6 +1544,7 @@ export default function BlogEditorView({
                 <button
                   type="button"
                   title="Italic"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => execEditorCmd('italic')}
                   className="p-1.5 rounded hover:bg-gray-100 text-gray-800 cursor-pointer"
                 >
@@ -1339,6 +1553,7 @@ export default function BlogEditorView({
                 <button
                   type="button"
                   title="Underline"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => execEditorCmd('underline')}
                   className="p-1.5 rounded hover:bg-gray-100 text-gray-800 cursor-pointer"
                 >
@@ -1347,6 +1562,7 @@ export default function BlogEditorView({
                 <button
                   type="button"
                   title="Strikethrough"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => execEditorCmd('strikeThrough')}
                   className="p-1.5 rounded hover:bg-gray-100 text-gray-800 cursor-pointer"
                 >
@@ -1366,36 +1582,54 @@ export default function BlogEditorView({
 
               {/* Toolbar Row 2: Align, Lists, Indent, Link, Image, Table, ? FAQ Block, Lead Form */}
               <div className="px-2.5 py-1.5 border-b border-gray-100 flex flex-wrap items-center gap-1 bg-white">
-                <button type="button" title="Align Left" onClick={() => execEditorCmd('justifyLeft')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
+                <button type="button" title="Align Left" onMouseDown={(e) => e.preventDefault()} onClick={() => execEditorCmd('justifyLeft')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
                   <AlignLeft className="w-4 h-4" />
                 </button>
-                <button type="button" title="Align Center" onClick={() => execEditorCmd('justifyCenter')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
+                <button type="button" title="Align Center" onMouseDown={(e) => e.preventDefault()} onClick={() => execEditorCmd('justifyCenter')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
                   <AlignCenter className="w-4 h-4" />
                 </button>
-                <button type="button" title="Align Right" onClick={() => execEditorCmd('justifyRight')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
+                <button type="button" title="Align Right" onMouseDown={(e) => e.preventDefault()} onClick={() => execEditorCmd('justifyRight')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
                   <AlignRight className="w-4 h-4" />
                 </button>
-                <button type="button" title="Justify" onClick={() => execEditorCmd('justifyFull')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
+                <button type="button" title="Justify" onMouseDown={(e) => e.preventDefault()} onClick={() => execEditorCmd('justifyFull')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
                   <AlignJustify className="w-4 h-4" />
                 </button>
                 <div className="h-4 w-px bg-gray-200 mx-1" />
-                <button type="button" title="Bullet List" onClick={() => execEditorCmd('insertUnorderedList')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
+                <button type="button" title="Bullet List" onMouseDown={(e) => e.preventDefault()} onClick={() => execEditorCmd('insertUnorderedList')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
                   <List className="w-4 h-4" />
                 </button>
-                <button type="button" title="Numbered List" onClick={() => execEditorCmd('insertOrderedList')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
+                <button type="button" title="Numbered List" onMouseDown={(e) => e.preventDefault()} onClick={() => execEditorCmd('insertOrderedList')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
                   <ListOrdered className="w-4 h-4" />
                 </button>
-                <button type="button" title="Decrease Indent" onClick={() => execEditorCmd('outdent')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
+                <button type="button" title="Decrease Indent" onMouseDown={(e) => e.preventDefault()} onClick={() => execEditorCmd('outdent')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
                   <Outdent className="w-4 h-4" />
                 </button>
-                <button type="button" title="Increase Indent" onClick={() => execEditorCmd('indent')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
+                <button type="button" title="Increase Indent" onMouseDown={(e) => e.preventDefault()} onClick={() => execEditorCmd('indent')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
                   <Indent className="w-4 h-4" />
                 </button>
                 <div className="h-4 w-px bg-gray-200 mx-1" />
-                <button type="button" title="Insert Link" onClick={handleInsertLink} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
+                <button
+                  type="button"
+                  title="Insert or Edit Link (Ctrl+K)"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    captureVisualSelection();
+                  }}
+                  onClick={handleInsertLink}
+                  className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer"
+                >
                   <Link2 className="w-4 h-4" />
                 </button>
-                <button type="button" title="Remove Link" onClick={() => execEditorCmd('unlink')} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
+                <button
+                  type="button"
+                  title="Remove Link"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    captureVisualSelection();
+                  }}
+                  onClick={handleRemoveLink}
+                  className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer"
+                >
                   <Unlink className="w-4 h-4" />
                 </button>
                 <button type="button" title="Insert Image" onClick={() => setShowMediaPicker(true)} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
@@ -1475,6 +1709,9 @@ export default function BlogEditorView({
                   contentEditable
                   suppressContentEditableWarning
                   onInput={syncFromVisualEditor}
+                  onMouseUp={captureVisualSelection}
+                  onKeyUp={captureVisualSelection}
+                  onBlur={captureVisualSelection}
                   onClick={(e) => {
                     const target = e.target;
                     if (!target || typeof target.closest !== 'function') return;
@@ -1500,13 +1737,18 @@ export default function BlogEditorView({
                     }
                   }}
                   onKeyDown={(e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                      e.preventDefault();
+                      handleInsertLink();
+                      return;
+                    }
                     if (e.altKey && e.key === '0') {
                       e.preventDefault();
                       setShowShortcutHelp((v) => !v);
                     }
                   }}
                   aria-label="Blog content rich editor"
-                  className="min-h-[340px] p-5 text-sm sm:text-base text-gray-800 leading-relaxed outline-none prose prose-sm max-w-none [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:mt-4 [&_h3]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-[#dc2626] [&_blockquote]:pl-3 [&_blockquote]:italic [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-gray-300 [&_th]:p-2 [&_th]:bg-slate-100 [&_td]:border [&_td]:border-gray-300 [&_td]:p-2"
+                  className="min-h-[340px] p-5 text-sm sm:text-base text-gray-800 leading-relaxed outline-none prose prose-sm max-w-none [&_a]:text-[#024b30] [&_a]:font-semibold [&_a]:underline [&_a]:decoration-[#f5b318] [&_a]:decoration-2 [&_a]:underline-offset-2 [&_a]:cursor-pointer [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:mt-4 [&_h3]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-[#dc2626] [&_blockquote]:pl-3 [&_blockquote]:italic [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-gray-300 [&_th]:p-2 [&_th]:bg-slate-100 [&_td]:border [&_td]:border-gray-300 [&_td]:p-2"
                 />
               )}
 
@@ -2290,6 +2532,127 @@ export default function BlogEditorView({
                   className="px-5 py-2.5 bg-[#0066e6] hover:bg-[#0052cc] text-white text-sm font-bold rounded-lg shadow-xs cursor-pointer transition-colors"
                 >
                   {editingLeadFormActive ? 'Update Form' : 'Insert Form'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Insert / Edit Hyperlink Modal (Preserves selected text reliably across browsers & iframes) */}
+      {showLinkModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
+          onClick={() => {
+            editingLinkNodeRef.current = null;
+            setShowLinkModal(false);
+          }}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-gray-100 p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Link2 className="w-4 h-4 text-[#024b30]" />
+                <h3 className="text-base sm:text-lg font-bold text-gray-900">
+                  {editingLinkActive ? 'Edit Hyperlink' : 'Insert Hyperlink'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  editingLinkNodeRef.current = null;
+                  setShowLinkModal(false);
+                }}
+                aria-label="Close Insert Hyperlink modal"
+                className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {linkModalError && (
+              <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg font-medium">
+                {linkModalError}
+              </div>
+            )}
+
+            <form onSubmit={handleConfirmLinkInsert} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  Selected / Anchor Text
+                </label>
+                <input
+                  type="text"
+                  value={linkModalInputs.text}
+                  onChange={(e) =>
+                    setLinkModalInputs((prev) => ({ ...prev, text: e.target.value }))
+                  }
+                  placeholder="e.g. Apply for Online MBA"
+                  className="w-full px-3.5 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg focus:border-[#024b30] focus:ring-2 focus:ring-[#024b30]/20 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  Link URL *
+                </label>
+                <input
+                  type="text"
+                  autoFocus
+                  required
+                  value={linkModalInputs.url}
+                  onChange={(e) => {
+                    setLinkModalError('');
+                    setLinkModalInputs((prev) => ({ ...prev, url: e.target.value }));
+                  }}
+                  placeholder="https://glauniversity.online/program/online-mba or /apply"
+                  className="w-full px-3.5 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg focus:border-[#024b30] focus:ring-2 focus:ring-[#024b30]/20 outline-none"
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {[
+                    { label: 'Online MBA', url: '/program/online-mba' },
+                    { label: 'Online MCA', url: '/program/online-mca' },
+                    { label: 'Apply Now', url: '/apply' },
+                    { label: 'Fee Structure', url: '/admission/fee-structure' },
+                  ].map((preset) => (
+                    <button
+                      key={preset.url}
+                      type="button"
+                      onClick={() => {
+                        setLinkModalError('');
+                        setLinkModalInputs((prev) => ({
+                          text: prev.text || preset.label,
+                          url: preset.url,
+                        }));
+                      }}
+                      className="px-2 py-0.5 text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-[#024b30] rounded border border-emerald-200 cursor-pointer"
+                    >
+                      {preset.url}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    editingLinkNodeRef.current = null;
+                    setShowLinkModal(false);
+                  }}
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-gray-800 text-xs sm:text-sm font-bold rounded-lg cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-[#024b30] hover:bg-[#013824] text-white text-xs sm:text-sm font-bold rounded-lg shadow-xs cursor-pointer"
+                >
+                  {editingLinkActive ? 'Update Link' : 'Add Link'}
                 </button>
               </div>
             </form>

@@ -23,6 +23,16 @@ export function isSafeBlogUrl(rawUrl = '') {
   }
 }
 
+export function normalizeBlogLinkUrl(rawUrl = '') {
+  let val = String(rawUrl || '').trim();
+  if (!val) return '';
+  if (val.startsWith('/') && !val.startsWith('//')) return val;
+  if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(val) && /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:[/?#].*)?$/.test(val)) {
+    val = `https://${val}`;
+  }
+  return isSafeBlogUrl(val) ? val : '';
+}
+
 export function estimateReadTime(content = '') {
   const words = String(content)
     .replace(/[#*_`[\]()>-]/g, ' ')
@@ -42,6 +52,12 @@ export function countWords(text = '') {
 }
 
 export function extractContentHeadings(content = '') {
+  const cleanHeadingText = (raw) =>
+    String(raw || '')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/[*_`]/g, '')
+      .trim();
+
   const lines = String(content || '').split(/\r?\n/);
   const headings = [];
   for (const line of lines) {
@@ -50,13 +66,13 @@ export function extractContentHeadings(content = '') {
     const h3 = trimmed.match(/^###\s+(.+)$/);
     const h4 = trimmed.match(/^####\s+(.+)$/);
     if (h2) {
-      const text = h2[1].trim();
+      const text = cleanHeadingText(h2[1]);
       headings.push({ level: 2, text, id: slugifyText(text) || `sec-${headings.length}` });
     } else if (h3) {
-      const text = h3[1].trim();
+      const text = cleanHeadingText(h3[1]);
       headings.push({ level: 3, text, id: slugifyText(text) || `sub-${headings.length}` });
     } else if (h4) {
-      const text = h4[1].trim();
+      const text = cleanHeadingText(h4[1]);
       headings.push({ level: 4, text, id: slugifyText(text) || `sub4-${headings.length}` });
     }
   }

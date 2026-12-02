@@ -59,8 +59,8 @@ app.use('/api/media', express.json({ limit: '4mb' }));
 app.use(express.json({ limit: '256kb' }));
 app.use(express.urlencoded({ extended: true, limit: '256kb' }));
 
-// Serve static assets from public folder with caching
-app.use(express.static(path.join(process.cwd(), 'public'), { maxAge: '7d', etag: true }));
+// Serve static assets from public folder with long-lived caching
+app.use(express.static(path.join(process.cwd(), 'public'), { maxAge: '30d', etag: true }));
 
 // Ensure server data directory exists and initialize SQLite database
 const DATA_DIR = path.join(process.cwd(), 'data');
@@ -3529,6 +3529,13 @@ async function startServer() {
         .replace('"url": "/"', `"url": "${safeOrigin}/"`)
         .replace('"logo": "/gla-crest-logo.png"', `"logo": "${safeOrigin}/gla-crest-logo.png"`)
         .replace('"image": "/gla_banner_1.webp"', `"image": "${safeOrigin}/gla_banner_1.webp"`);
+
+      if (canonicalPath !== '/') {
+        renderedHtml = renderedHtml.replace(
+          /<link rel="preload" as="image" href="\/gla_banner_1\.webp"[^>]*>\s*/i,
+          ''
+        );
+      }
 
       // Enforce noindex on all admin CMS routes
       if (safePath === '/admin' || safePath.startsWith('/admin/') || safePath === '/admin-leads') {

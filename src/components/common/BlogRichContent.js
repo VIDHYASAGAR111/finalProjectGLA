@@ -336,16 +336,17 @@ export function BlogRichContent({
     const h2 = trimmed.match(/^##\s+(.+)$/);
     if (h2) {
       flushAll(`b-${idx}`);
-      const text = h2[1].trim();
+      const rawText = h2[1].trim();
+      const plainHeading = rawText.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
       blocks.push(
         <h2
           key={`h2-${idx}`}
-          id={slugifyText(text) || `sec-${idx}`}
+          id={slugifyText(plainHeading) || `sec-${idx}`}
           className={`text-xl sm:text-2xl font-extrabold font-heading text-gray-900 mt-8 mb-3 scroll-mt-24 ${
             currentAlign === 'center' ? 'text-center' : currentAlign === 'right' ? 'text-right' : ''
           }`}
         >
-          {text}
+          {renderSafeInlineTokens(rawText, onNavigate)}
         </h2>
       );
       return;
@@ -354,16 +355,17 @@ export function BlogRichContent({
     const h3 = trimmed.match(/^###\s+(.+)$/);
     if (h3) {
       flushAll(`b-${idx}`);
-      const text = h3[1].trim();
+      const rawText = h3[1].trim();
+      const plainHeading = rawText.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
       blocks.push(
         <h3
           key={`h3-${idx}`}
-          id={slugifyText(text) || `sub-${idx}`}
+          id={slugifyText(plainHeading) || `sub-${idx}`}
           className={`text-lg sm:text-xl font-bold font-heading text-[#024b30] mt-6 mb-2 scroll-mt-24 ${
             currentAlign === 'center' ? 'text-center' : currentAlign === 'right' ? 'text-right' : ''
           }`}
         >
-          {text}
+          {renderSafeInlineTokens(rawText, onNavigate)}
         </h3>
       );
       return;
@@ -372,14 +374,15 @@ export function BlogRichContent({
     const h4 = trimmed.match(/^####\s+(.+)$/);
     if (h4) {
       flushAll(`b-${idx}`);
-      const text = h4[1].trim();
+      const rawText = h4[1].trim();
+      const plainHeading = rawText.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
       blocks.push(
         <h4
           key={`h4-${idx}`}
-          id={slugifyText(text) || `sub4-${idx}`}
+          id={slugifyText(plainHeading) || `sub4-${idx}`}
           className="text-base sm:text-lg font-bold font-heading text-gray-800 mt-5 mb-2 scroll-mt-24"
         >
-          {text}
+          {renderSafeInlineTokens(rawText, onNavigate)}
         </h4>
       );
       return;
