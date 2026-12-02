@@ -43,6 +43,7 @@ export default function BlogPostPage({ slug, onNavigate }) {
     }
 
     fetch(`/api/blogs/${encodeURIComponent(cleanSlug)}`, {
+      cache: 'no-store',
       headers: { Accept: 'application/json' },
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -66,7 +67,7 @@ export default function BlogPostPage({ slug, onNavigate }) {
         if (active) setLoading(false);
       });
 
-    fetch('/api/blogs', { headers: { Accept: 'application/json' } })
+    fetch('/api/blogs', { cache: 'no-store', headers: { Accept: 'application/json' } })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (active && data?.success && Array.isArray(data.posts)) {

@@ -62,10 +62,14 @@ export function extractContentHeadings(content = '') {
   const headings = [];
   for (const line of lines) {
     const trimmed = line.trim();
+    const h1 = trimmed.match(/^#\s+(.+)$/);
     const h2 = trimmed.match(/^##\s+(.+)$/);
     const h3 = trimmed.match(/^###\s+(.+)$/);
     const h4 = trimmed.match(/^####\s+(.+)$/);
-    if (h2) {
+    if (h1) {
+      const text = cleanHeadingText(h1[1]);
+      headings.push({ level: 1, text, id: slugifyText(text) || `h1-${headings.length}` });
+    } else if (h2) {
       const text = cleanHeadingText(h2[1]);
       headings.push({ level: 2, text, id: slugifyText(text) || `sec-${headings.length}` });
     } else if (h3) {

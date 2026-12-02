@@ -34,8 +34,8 @@ export default function BlogPage({ onNavigate, categorySlug = '' }) {
     setLoading(true);
 
     Promise.all([
-      fetch('/api/blogs', { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)),
-      fetch('/api/categories', { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)),
+      fetch('/api/blogs', { cache: 'no-store', headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)),
+      fetch('/api/categories', { cache: 'no-store', headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)),
     ])
       .then(([blogsRes, catsRes]) => {
         if (!active) return;

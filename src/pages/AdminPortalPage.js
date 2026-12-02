@@ -154,6 +154,7 @@ export default function AdminPortalPage({ currentPath = '/admin', onNavigate }) 
           onRefreshTaxonomy={loadTaxonomyAndMedia}
           onUnauthorized={handleUnauthorized}
           onBackToList={() => handleNavigateAdmin('blogs', '/admin/blogs')}
+          onNavigatePublic={onNavigate}
           onSaved={(savedPost) => setEditingBlog(savedPost)}
         />
       )}

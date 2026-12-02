@@ -84,6 +84,7 @@ export function renderSafeInlineTokens(text, onNavigate) {
 function normalizeBasicHtmlToStructuredText(input = '') {
   if (!/<[a-z][\s\S]*>/i.test(input)) return input;
   return String(input)
+    .replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, '\n\n# $1\n\n')
     .replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, '\n\n## $1\n\n')
     .replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, '\n\n### $1\n\n')
     .replace(/<h4[^>]*>([\s\S]*?)<\/h4>/gi, '\n\n#### $1\n\n')
@@ -332,7 +333,26 @@ export function BlogRichContent({
     }
     flushTable(`b-${idx}`);
 
-    // Headings H2, H3, H4
+    // Headings H1, H2, H3, H4
+    const h1 = trimmed.match(/^#\s+(.+)$/);
+    if (h1) {
+      flushAll(`b-${idx}`);
+      const rawText = h1[1].trim();
+      const plainHeading = rawText.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+      blocks.push(
+        <h2
+          key={`h1-${idx}`}
+          id={slugifyText(plainHeading) || `h1-${idx}`}
+          className={`text-2xl sm:text-3xl font-extrabold font-heading text-gray-900 mt-8 mb-3 scroll-mt-24 ${
+            currentAlign === 'center' ? 'text-center' : currentAlign === 'right' ? 'text-right' : ''
+          }`}
+        >
+          {renderSafeInlineTokens(rawText, onNavigate)}
+        </h2>
+      );
+      return;
+    }
+
     const h2 = trimmed.match(/^##\s+(.+)$/);
     if (h2) {
       flushAll(`b-${idx}`);

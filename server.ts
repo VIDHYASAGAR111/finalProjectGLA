@@ -27,7 +27,7 @@ const TARGET_NOTIFICATION_EMAIL =
     ? configuredEnvEmail
     : 'onlineadmissionguide@gmail.com';
 
-const TOKEN_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
+const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 
 // Security headers (preserving iframe compatibility for embedded preview)
 app.use((req: Request, res: Response, next: NextFunction) => {
@@ -56,8 +56,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 // Body parsers (larger JSON allowance scoped strictly to /api/media uploads)
 app.use('/api/media', express.json({ limit: '4mb' }));
-app.use(express.json({ limit: '256kb' }));
-app.use(express.urlencoded({ extended: true, limit: '256kb' }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Serve static assets from public folder with long-lived caching
 app.use(express.static(path.join(process.cwd(), 'public'), { maxAge: '30d', etag: true }));

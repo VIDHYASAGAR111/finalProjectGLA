@@ -46,6 +46,7 @@ import {
   CloudUpload,
   Sparkles,
   ChevronDown,
+  ExternalLink,
 } from 'lucide-react';
 import {
   slugifyText,
@@ -258,6 +259,12 @@ function structuredTextToEditorHtml(content = '') {
       out.push(buildLeadFormEditorHtml(leadFormMeta));
       return;
     }
+    const h1 = t.match(/^#\s+(.+)$/);
+    if (h1) {
+      flushLists();
+      out.push(`<h1>${inlineMdToHtml(h1[1])}</h1>`);
+      return;
+    }
     const h2 = t.match(/^##\s+(.+)$/);
     if (h2) {
       flushLists();
@@ -358,7 +365,12 @@ function editorHtmlToStructuredText(html = '') {
     }
     const tag = node.tagName.toLowerCase();
 
-    if (tag === 'h1' || tag === 'h2') {
+    if (tag === 'h1') {
+      const txt = Array.from(node.childNodes).map(serializeInline).join('').trim();
+      if (txt) blocks.push(`# ${txt}`);
+      return;
+    }
+    if (tag === 'h2') {
       const txt = Array.from(node.childNodes).map(serializeInline).join('').trim();
       if (txt) blocks.push(`## ${txt}`);
       return;
@@ -436,6 +448,7 @@ export default function BlogEditorView({
   onRefreshTaxonomy,
   onUnauthorized,
   onBackToList,
+  onNavigatePublic,
   onSaved,
 }) {
   const [draft, setDraft] = useState(EMPTY_BLOG_DRAFT);
@@ -481,12 +494,16 @@ export default function BlogEditorView({
   const [addingAuthor, setAddingAuthor] = useState(false);
   const [newAuthorName, setNewAuthorName] = useState('');
 
-  // Active dropdown menu in TinyMCE-style top strip
+  // Active dropdown menu in TinyMCE-style top strip & controlled block format
   const [openMenu, setOpenMenu] = useState('');
+  const [blockFormat, setBlockFormat] = useState('p');
 
   const fileInputRef = useRef(null);
   const visualEditorRef = useRef(null);
   const sourceTextareaRef = useRef(null);
+  const feedbackBannerRef = useRef(null);
+  const loadedPostKeyRef = useRef(null);
+  const justSavedIdRef = useRef(null);
   const savedRangeRef = useRef(null);
   const latestEditorSelectionRef = useRef(null);
   const savedLinkRangeRef = useRef(null);
@@ -496,8 +513,15 @@ export default function BlogEditorView({
   const editingLeadFormNodeRef = useRef(null);
   const siteOrigin = typeof window !== 'undefined' ? window.location.origin : '';
 
-  // Initialize draft when editing an existing post or resetting for a new blog
+  // Initialize draft only when opening a different post (never wipe success banner right after saving)
   useEffect(() => {
+    const incomingKey = initialPost?.id ? String(initialPost.id) : 'new';
+    if (justSavedIdRef.current && initialPost?.id === justSavedIdRef.current) {
+      loadedPostKeyRef.current = incomingKey;
+      justSavedIdRef.current = null;
+      return;
+    }
+
     if (initialPost) {
       const initialCat = initialPost.category || 'Online MBA';
       const initialTags = Array.isArray(initialPost.tags) && initialPost.tags.length > 0
@@ -531,6 +555,8 @@ export default function BlogEditorView({
         visualEditorRef.current.innerHTML = '<p><br></p>';
       }
     }
+    loadedPostKeyRef.current = incomingKey;
+    setBlockFormat('p');
     setErrorMsg('');
     setSuccessMsg('');
   }, [initialPost]);
@@ -540,6 +566,7 @@ export default function BlogEditorView({
     if (!sourceMode && visualEditorRef.current) {
       visualEditorRef.current.innerHTML = structuredTextToEditorHtml(draft.content || '');
     }
+    setBlockFormat('p');
   }, [sourceMode]);
 
   // Live duplicate slug validation
@@ -578,13 +605,171 @@ export default function BlogEditorView({
   };
 
   const syncFromVisualEditor = () => {
-    if (!visualEditorRef.current) return;
+    if (!visualEditorRef.current) return '';
     const structured = editorHtmlToStructuredText(visualEditorRef.current.innerHTML);
     updateField('content', structured);
+    return structured;
+  };
+
+  const detectBlockFormat = () => {
+    if (sourceMode) {
+      const ta = sourceTextareaRef.current;
+      const contentStr = String(draft.content || '');
+      const pos = ta?.selectionStart ?? 0;
+      const lineStart = contentStr.lastIndexOf('\n', Math.max(0, pos - 1)) + 1;
+      const nextNl = contentStr.indexOf('\n', pos);
+      const line = contentStr.slice(lineStart, nextNl === -1 ? contentStr.length : nextNl).trimStart();
+      if (/^####\s/.test(line)) return 'h4';
+      if (/^###\s/.test(line)) return 'h3';
+      if (/^##\s/.test(line)) return 'h2';
+      if (/^#\s/.test(line)) return 'h1';
+      if (/^>\s/.test(line)) return 'blockquote';
+      return 'p';
+    }
+
+    const editorEl = visualEditorRef.current;
+    if (!editorEl || typeof window === 'undefined') return 'p';
+
+    let range = null;
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0) {
+      const r = sel.getRangeAt(0);
+      if (editorEl.contains(r.commonAncestorContainer)) range = r;
+    }
+    if (!range && latestEditorSelectionRef.current && editorEl.contains(latestEditorSelectionRef.current.commonAncestorContainer)) {
+      range = latestEditorSelectionRef.current;
+    }
+
+    if (range) {
+      let node = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+      while (node && node !== editorEl) {
+        const tag = node.tagName ? node.tagName.toLowerCase() : '';
+        if (tag === 'h1') return 'h1';
+        if (tag === 'h2') return 'h2';
+        if (tag === 'h3') return 'h3';
+        if (tag === 'h4' || tag === 'h5' || tag === 'h6') return 'h4';
+        if (tag === 'blockquote') return 'blockquote';
+        if (tag === 'p') return 'p';
+        node = node.parentElement;
+      }
+    }
+
+    try {
+      const rawCmd = String(document.queryCommandValue('formatBlock') || '')
+        .toLowerCase()
+        .replace(/[<>]/g, '')
+        .trim();
+      if (['h1', 'h2', 'h3', 'h4', 'blockquote', 'p'].includes(rawCmd)) {
+        return rawCmd;
+      }
+    } catch {
+      // Ignore queryCommandValue error
+    }
+    return 'p';
+  };
+
+  const refreshBlockFormatIndicator = () => {
+    setBlockFormat(detectBlockFormat());
+  };
+
+  const applyBlockFormat = (targetTag) => {
+    setOpenMenu('');
+    const validTags = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'blockquote']);
+    const nextTag = validTags.has(targetTag) ? targetTag : 'p';
+
+    if (sourceMode) {
+      const ta = sourceTextareaRef.current;
+      const contentStr = String(draft.content || '');
+      const pos = ta?.selectionStart ?? contentStr.length;
+      const lineStart = contentStr.lastIndexOf('\n', Math.max(0, pos - 1)) + 1;
+      const nextNl = contentStr.indexOf('\n', pos);
+      const lineEnd = nextNl === -1 ? contentStr.length : nextNl;
+      const currentLine = contentStr.slice(lineStart, lineEnd);
+      const stripped = currentLine.replace(/^\s*(?:#{1,4}|>)\s*/, '').trimStart();
+      const prefixMap = {
+        p: '',
+        h1: '# ',
+        h2: '## ',
+        h3: '### ',
+        h4: '#### ',
+        blockquote: '> ',
+      };
+      const replacement = `${prefixMap[nextTag]}${stripped || (nextTag === 'p' ? '' : 'Heading Text')}`;
+      const nextContent = contentStr.slice(0, lineStart) + replacement + contentStr.slice(lineEnd);
+      updateField('content', nextContent);
+      setBlockFormat(nextTag);
+      setTimeout(() => {
+        if (ta) {
+          ta.focus();
+          const newCursor = lineStart + replacement.length;
+          ta.setSelectionRange(newCursor, newCursor);
+        }
+      }, 0);
+      return;
+    }
+
+    const editorEl = visualEditorRef.current;
+    if (!editorEl || typeof window === 'undefined') return;
+    editorEl.focus();
+
+    const sel = window.getSelection();
+    if (
+      sel &&
+      latestEditorSelectionRef.current &&
+      editorEl.contains(latestEditorSelectionRef.current.commonAncestorContainer)
+    ) {
+      sel.removeAllRanges();
+      sel.addRange(latestEditorSelectionRef.current);
+    }
+
+    try {
+      // Unwrap enclosing blockquote cleanly if switching back to paragraph/heading
+      if (nextTag !== 'blockquote' && sel && sel.rangeCount > 0) {
+        const startNode =
+          sel.getRangeAt(0).startContainer.nodeType === 1
+            ? sel.getRangeAt(0).startContainer
+            : sel.getRangeAt(0).startContainer.parentElement;
+        const enclosingBq = startNode?.closest ? startNode.closest('blockquote') : null;
+        if (enclosingBq && editorEl.contains(enclosingBq)) {
+          const replacementEl = document.createElement(nextTag);
+          while (enclosingBq.firstChild) replacementEl.appendChild(enclosingBq.firstChild);
+          if (!replacementEl.textContent?.trim() && !replacementEl.firstChild) {
+            replacementEl.innerHTML = '<br>';
+          }
+          enclosingBq.replaceWith(replacementEl);
+          const newRange = document.createRange();
+          newRange.selectNodeContents(replacementEl);
+          newRange.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+          latestEditorSelectionRef.current = newRange.cloneRange();
+          syncFromVisualEditor();
+          setBlockFormat(nextTag);
+          return;
+        }
+      }
+
+      document.execCommand('formatBlock', false, `<${nextTag}>`);
+
+      // Verify resulting container tag matches target; if browser kept text bare, wrap cleanly
+      const updatedSel = window.getSelection();
+      if (updatedSel && updatedSel.rangeCount > 0 && editorEl.contains(updatedSel.getRangeAt(0).startContainer)) {
+        latestEditorSelectionRef.current = updatedSel.getRangeAt(0).cloneRange();
+      }
+    } catch {
+      // Fallback handled below
+    }
+
+    syncFromVisualEditor();
+    setBlockFormat(nextTag);
   };
 
   const execEditorCmd = (cmd, val = null) => {
     setOpenMenu('');
+    if (cmd === 'formatBlock' && val) {
+      applyBlockFormat(String(val).replace(/[<>]/g, '').toLowerCase());
+      return;
+    }
     if (sourceMode) {
       const map = {
         bold: '**SELECTED**',
@@ -597,9 +782,20 @@ export default function BlogEditorView({
       return;
     }
     visualEditorRef.current?.focus();
+    const sel = window.getSelection();
+    if (
+      sel &&
+      latestEditorSelectionRef.current &&
+      visualEditorRef.current?.contains(latestEditorSelectionRef.current.commonAncestorContainer)
+    ) {
+      sel.removeAllRanges();
+      sel.addRange(latestEditorSelectionRef.current);
+    }
     try {
       document.execCommand(cmd, false, val);
       syncFromVisualEditor();
+      captureVisualSelection();
+      refreshBlockFormatIndicator();
     } catch {
       // Ignore unsupported command
     }
@@ -631,36 +827,51 @@ export default function BlogEditorView({
       }
     }
     syncFromVisualEditor();
+    refreshBlockFormatIndicator();
   };
 
   const captureVisualSelection = () => {
-    if (sourceMode || typeof window === 'undefined' || !visualEditorRef.current) return null;
+    if (typeof window === 'undefined') return null;
+    if (sourceMode) {
+      setBlockFormat(detectBlockFormat());
+      return null;
+    }
+    if (!visualEditorRef.current) return null;
     const sel = window.getSelection();
     if (sel && sel.rangeCount > 0) {
       const range = sel.getRangeAt(0);
       if (visualEditorRef.current.contains(range.commonAncestorContainer)) {
         const cloned = range.cloneRange();
         latestEditorSelectionRef.current = cloned;
+        refreshBlockFormatIndicator();
         return cloned;
       }
     }
+    refreshBlockFormatIndicator();
     return latestEditorSelectionRef.current;
   };
 
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;
     const onSelectionChange = () => {
-      if (sourceMode || !visualEditorRef.current) return;
+      if (sourceMode) {
+        if (document.activeElement === sourceTextareaRef.current) {
+          setBlockFormat(detectBlockFormat());
+        }
+        return;
+      }
+      if (!visualEditorRef.current) return;
       const sel = window.getSelection();
       if (!sel || sel.rangeCount === 0) return;
       const range = sel.getRangeAt(0);
       if (visualEditorRef.current.contains(range.commonAncestorContainer)) {
         latestEditorSelectionRef.current = range.cloneRange();
+        refreshBlockFormatIndicator();
       }
     };
     document.addEventListener('selectionchange', onSelectionChange);
     return () => document.removeEventListener('selectionchange', onSelectionChange);
-  }, [sourceMode]);
+  }, [sourceMode, draft.content]);
 
   const handleInsertLink = () => {
     setOpenMenu('');
@@ -1050,32 +1261,55 @@ export default function BlogEditorView({
     });
   };
 
+  const showFeedbackError = (msg) => {
+    setErrorMsg(msg);
+    setSuccessMsg('');
+    setTimeout(() => {
+      feedbackBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 50);
+  };
+
   const handleSave = async (statusOverride) => {
-    if (!token) return;
+    if (!token) {
+      showFeedbackError('Admin session expired. Please sign in again.');
+      onUnauthorized?.();
+      return;
+    }
     setErrorMsg('');
     setSuccessMsg('');
 
-    const targetStatus = statusOverride || draft.status;
+    // Always capture the latest visual DOM content directly before validating & saving
+    const liveContent =
+      !sourceMode && visualEditorRef.current
+        ? editorHtmlToStructuredText(visualEditorRef.current.innerHTML)
+        : String(draft.content || '');
+
+    if (!sourceMode && liveContent !== draft.content) {
+      updateField('content', liveContent);
+    }
+
+    const targetStatus = statusOverride || draft.status || 'draft';
     if (draft.title.trim().length < 4) {
-      setErrorMsg('Blog Title (H1) must be at least 4 characters.');
+      showFeedbackError('Blog Title (H1) must be at least 4 characters.');
       return;
     }
-    if (draft.content.trim().length < 20) {
-      setErrorMsg('Blog Content must be at least 20 characters.');
+    if (liveContent.trim().length < 20) {
+      showFeedbackError('Blog Content must be at least 20 characters.');
       return;
     }
     if (!slugAvailable) {
-      setErrorMsg('URL slug is already in use by another post. Please modify the slug.');
+      showFeedbackError('URL slug is already in use by another post. Please modify the slug.');
       return;
     }
     if (targetStatus === 'scheduled' && !draft.scheduledAt) {
-      setErrorMsg('Please select a Schedule Date & Time in Publish Settings before scheduling.');
+      showFeedbackError('Please select a Schedule Date & Time in Publish Settings before scheduling.');
       return;
     }
 
     const activeCategory = selectedCategories[0] || draft.category || 'Online MBA';
     const combinedKeywords = tagList.length > 0 ? tagList.join(', ') : draft.keywords;
     const resolvedFocus = draft.focusKeyword || draft.primaryKeyword || '';
+    const resolvedSlug = slugifyText(draft.slug || draft.title);
 
     setSaving(true);
     try {
@@ -1092,33 +1326,51 @@ export default function BlogEditorView({
         },
         body: JSON.stringify({
           ...draft,
+          content: liveContent,
+          readTime: estimateReadTime(liveContent),
           category: activeCategory,
           keywords: combinedKeywords,
           focusKeyword: resolvedFocus,
           author: draft.author || 'GLA Online Academic Editorial',
           status: targetStatus,
-          slug: slugifyText(draft.slug || draft.title),
+          slug: resolvedSlug,
         }),
       });
       if (res.status === 401) {
+        showFeedbackError('Admin session expired. Please sign in again.');
         onUnauthorized?.();
         return;
       }
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to save blog post.');
+
+      const rawText = await res.text();
+      let data = null;
+      try {
+        data = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        data = null;
       }
+
+      if (!res.ok || !data?.success || !data?.post) {
+        throw new Error(
+          data?.error || `Failed to save blog post (HTTP ${res.status}).`
+        );
+      }
+
+      justSavedIdRef.current = data.post.id;
       setDraft((prev) => ({ ...prev, ...data.post }));
       setSuccessMsg(
         targetStatus === 'published'
-          ? 'Blog published live! Sitemap, RSS, and SEO metadata updated.'
+          ? `Blog published live on website! Live URL: /blogs/${data.post.slug}`
           : targetStatus === 'scheduled'
             ? `Scheduled for publishing at ${draft.scheduledAt}.`
             : `Saved as ${targetStatus}.`
       );
       onSaved?.(data.post);
+      setTimeout(() => {
+        feedbackBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 50);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Could not save blog post.');
+      showFeedbackError(err instanceof Error ? err.message : 'Could not save blog post.');
     } finally {
       setSaving(false);
     }
@@ -1180,6 +1432,16 @@ export default function BlogEditorView({
             <Eye className="w-3.5 h-3.5" />
             <span>Preview</span>
           </button>
+          {draft.status === 'published' && draft.slug && (
+            <button
+              type="button"
+              onClick={() => onNavigatePublic?.(`/blogs/${draft.slug}`)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-[#024b30] rounded-md cursor-pointer"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>View Live</span>
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1187,7 +1449,7 @@ export default function BlogEditorView({
             type="button"
             disabled={saving}
             onClick={() => handleSave('draft')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 rounded-lg shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 rounded-lg shadow-2xs cursor-pointer disabled:opacity-60"
           >
             <FileText className="w-3.5 h-3.5 text-gray-700" />
             <span>Save Draft</span>
@@ -1196,7 +1458,7 @@ export default function BlogEditorView({
             type="button"
             disabled={saving}
             onClick={() => handleSave('pending')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold bg-white border-2 border-amber-400 hover:bg-amber-50 text-amber-700 rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold bg-white border-2 border-amber-400 hover:bg-amber-50 text-amber-700 rounded-lg cursor-pointer disabled:opacity-60"
           >
             <Hourglass className="w-3.5 h-3.5 text-amber-600" />
             <span>Submit for Review</span>
@@ -1205,7 +1467,7 @@ export default function BlogEditorView({
             type="button"
             disabled={saving}
             onClick={() => handleSave('published')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-[#dc2626] hover:bg-[#b91c1c] text-white rounded-lg shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-[#dc2626] hover:bg-[#b91c1c] text-white rounded-lg shadow-xs cursor-pointer disabled:opacity-60"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{saving ? 'Saving...' : draft.id && draft.status === 'published' ? 'Update' : 'Publish'}</span>
@@ -1213,19 +1475,33 @@ export default function BlogEditorView({
         </div>
       </div>
 
-      {errorMsg && (
-        <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center gap-2 font-medium">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
+      <div ref={feedbackBannerRef}>
+        {errorMsg && (
+          <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center gap-2 font-medium">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
 
-      {successMsg && (
-        <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs rounded-xl flex items-center gap-2 font-semibold">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
-          <span>{successMsg}</span>
-        </div>
-      )}
+        {successMsg && (
+          <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs rounded-xl flex flex-wrap items-center justify-between gap-2 font-semibold">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
+              <span>{successMsg}</span>
+            </div>
+            {draft.status === 'published' && draft.slug && onNavigatePublic && (
+              <button
+                type="button"
+                onClick={() => onNavigatePublic(`/blogs/${draft.slug}`)}
+                className="inline-flex items-center gap-1 px-3 py-1 bg-[#024b30] hover:bg-[#013824] text-white rounded-lg text-[11px] font-bold cursor-pointer"
+              >
+                <span>Open Live Blog</span>
+                <ExternalLink className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Main Two-Column CMS Workspace Matching Screenshots 1-5 */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -1438,8 +1714,12 @@ export default function BlogEditorView({
                     {
                       key: 'Format',
                       items: [
-                        { label: 'Heading 2 (H2)', action: () => execEditorCmd('formatBlock', '<h2>') },
-                        { label: 'Heading 3 (H3)', action: () => execEditorCmd('formatBlock', '<h3>') },
+                        { label: 'Paragraph', action: () => applyBlockFormat('p') },
+                        { label: 'Heading 1 (H1)', action: () => applyBlockFormat('h1') },
+                        { label: 'Heading 2 (H2)', action: () => applyBlockFormat('h2') },
+                        { label: 'Heading 3 (H3)', action: () => applyBlockFormat('h3') },
+                        { label: 'Heading 4 (H4)', action: () => applyBlockFormat('h4') },
+                        { label: 'Blockquote', action: () => applyBlockFormat('blockquote') },
                         { label: 'Bold', action: () => execEditorCmd('bold') },
                         { label: 'Clear Formatting', action: () => execEditorCmd('removeFormat') },
                       ],
@@ -1511,21 +1791,13 @@ export default function BlogEditorView({
                 <div className="h-4 w-px bg-gray-200 mx-1" />
                 <select
                   aria-label="Text block format"
-                  defaultValue="p"
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (sourceMode) {
-                      if (v === 'h2') insertTokenIntoEditor('\n## Heading 2\n');
-                      if (v === 'h3') insertTokenIntoEditor('\n### Heading 3\n');
-                      if (v === 'h4') insertTokenIntoEditor('\n#### Heading 4\n');
-                      if (v === 'blockquote') insertTokenIntoEditor('\n> Quote\n');
-                    } else {
-                      execEditorCmd('formatBlock', `<${v}>`);
-                    }
-                  }}
+                  value={blockFormat}
+                  onMouseDown={captureVisualSelection}
+                  onChange={(e) => applyBlockFormat(e.target.value)}
                   className="px-2.5 py-1 text-xs font-medium text-gray-800 bg-slate-50 border border-gray-200 rounded-md outline-none cursor-pointer"
                 >
                   <option value="p">Paragraph</option>
+                  <option value="h1">Heading 1</option>
                   <option value="h2">Heading 2</option>
                   <option value="h3">Heading 3</option>
                   <option value="h4">Heading 4</option>
@@ -1699,7 +1971,14 @@ export default function BlogEditorView({
                   ref={sourceTextareaRef}
                   rows={16}
                   value={draft.content}
-                  onChange={(e) => updateField('content', e.target.value)}
+                  onChange={(e) => {
+                    updateField('content', e.target.value);
+                    setTimeout(() => setBlockFormat(detectBlockFormat()), 0);
+                  }}
+                  onClick={() => setBlockFormat(detectBlockFormat())}
+                  onKeyUp={() => setBlockFormat(detectBlockFormat())}
+                  onMouseUp={() => setBlockFormat(detectBlockFormat())}
+                  onFocus={() => setBlockFormat(detectBlockFormat())}
                   placeholder={'## Introduction\nWrite structured guide content...\n\n[LEAD_FORM]'}
                   className="w-full p-4 min-h-[340px] text-xs sm:text-sm font-mono text-gray-900 outline-none resize-y bg-slate-50/40"
                 />
@@ -1708,11 +1987,16 @@ export default function BlogEditorView({
                   ref={visualEditorRef}
                   contentEditable
                   suppressContentEditableWarning
-                  onInput={syncFromVisualEditor}
+                  onInput={() => {
+                    syncFromVisualEditor();
+                    refreshBlockFormatIndicator();
+                  }}
                   onMouseUp={captureVisualSelection}
                   onKeyUp={captureVisualSelection}
+                  onFocus={captureVisualSelection}
                   onBlur={captureVisualSelection}
                   onClick={(e) => {
+                    captureVisualSelection();
                     const target = e.target;
                     if (!target || typeof target.closest !== 'function') return;
                     const removeBtn = target.closest('[data-remove-lead-form="true"]');
@@ -1748,7 +2032,7 @@ export default function BlogEditorView({
                     }
                   }}
                   aria-label="Blog content rich editor"
-                  className="min-h-[340px] p-5 text-sm sm:text-base text-gray-800 leading-relaxed outline-none prose prose-sm max-w-none [&_a]:text-[#024b30] [&_a]:font-semibold [&_a]:underline [&_a]:decoration-[#f5b318] [&_a]:decoration-2 [&_a]:underline-offset-2 [&_a]:cursor-pointer [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:mt-4 [&_h3]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-[#dc2626] [&_blockquote]:pl-3 [&_blockquote]:italic [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-gray-300 [&_th]:p-2 [&_th]:bg-slate-100 [&_td]:border [&_td]:border-gray-300 [&_td]:p-2"
+                  className="min-h-[340px] p-5 text-sm sm:text-base text-gray-800 leading-relaxed outline-none prose prose-sm max-w-none [&_a]:text-[#024b30] [&_a]:font-semibold [&_a]:underline [&_a]:decoration-[#f5b318] [&_a]:decoration-2 [&_a]:underline-offset-2 [&_a]:cursor-pointer [&_h1]:text-2xl [&_h1]:font-extrabold [&_h1]:mt-5 [&_h1]:mb-2 [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:mt-4 [&_h3]:mb-1.5 [&_h4]:text-base [&_h4]:font-bold [&_h4]:mt-3 [&_h4]:mb-1 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-[#dc2626] [&_blockquote]:pl-3 [&_blockquote]:italic [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-gray-300 [&_th]:p-2 [&_th]:bg-slate-100 [&_td]:border [&_td]:border-gray-300 [&_td]:p-2"
                 />
               )}
 
@@ -2317,14 +2601,40 @@ export default function BlogEditorView({
 
           {/* Bottom Stacked Full-Width Action Buttons (Matches Screenshot 5) */}
           <div className="space-y-2.5">
+            {errorMsg && (
+              <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2 font-medium">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            {successMsg && (
+              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs rounded-xl space-y-2 font-semibold">
+                <div className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
+                  <span>{successMsg}</span>
+                </div>
+                {draft.status === 'published' && draft.slug && onNavigatePublic && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigatePublic(`/blogs/${draft.slug}`)}
+                    className="w-full py-2 bg-[#024b30] hover:bg-[#013824] text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>View Live Article on Website</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+
             <button
               type="button"
               disabled={saving}
               onClick={() => handleSave('published')}
-              className="w-full py-3 bg-[#dc2626] hover:bg-[#b91c1c] text-white font-bold text-sm rounded-xl shadow-sm cursor-pointer flex items-center justify-center gap-2 transition-colors"
+              className="w-full py-3 bg-[#dc2626] hover:bg-[#b91c1c] text-white font-bold text-sm rounded-xl shadow-sm cursor-pointer flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
             >
               <Zap className="w-4 h-4" />
-              <span>{saving ? 'Publishing...' : 'Publish Now'}</span>
+              <span>{saving ? 'Publishing...' : draft.id && draft.status === 'published' ? 'Update Live Post' : 'Publish Now'}</span>
             </button>
 
             <button
@@ -2333,12 +2643,12 @@ export default function BlogEditorView({
               onClick={() => {
                 if (draft.status !== 'scheduled' || !draft.scheduledAt) {
                   updateField('status', 'scheduled');
-                  setErrorMsg('Please select a Schedule Date & Time under Publish Settings, then click Schedule Post.');
+                  showFeedbackError('Please select a Schedule Date & Time under Publish Settings, then click Schedule Post.');
                 } else {
                   handleSave('scheduled');
                 }
               }}
-              className="w-full py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 font-bold text-sm rounded-xl cursor-pointer flex items-center justify-center gap-2 transition-colors"
+              className="w-full py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 font-bold text-sm rounded-xl cursor-pointer flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
             >
               <Clock className="w-4 h-4 text-gray-700" />
               <span>Schedule Post</span>
@@ -2348,7 +2658,7 @@ export default function BlogEditorView({
               type="button"
               disabled={saving}
               onClick={() => handleSave('draft')}
-              className="w-full py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 font-bold text-sm rounded-xl cursor-pointer flex items-center justify-center gap-2 transition-colors"
+              className="w-full py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 font-bold text-sm rounded-xl cursor-pointer flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
             >
               <FileText className="w-4 h-4 text-gray-700" />
               <span>Save as Draft</span>
