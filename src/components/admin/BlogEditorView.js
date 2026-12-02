@@ -496,12 +496,15 @@ export default function BlogEditorView({
 
   // Active dropdown menu in TinyMCE-style top strip & controlled block format
   const [openMenu, setOpenMenu] = useState('');
+  const [blockMenuOpen, setBlockMenuOpen] = useState(false);
   const [blockFormat, setBlockFormat] = useState('p');
 
   const fileInputRef = useRef(null);
   const visualEditorRef = useRef(null);
   const sourceTextareaRef = useRef(null);
   const feedbackBannerRef = useRef(null);
+  const blockMenuRef = useRef(null);
+  const menuBarRef = useRef(null);
   const loadedPostKeyRef = useRef(null);
   const justSavedIdRef = useRef(null);
   const savedRangeRef = useRef(null);
@@ -672,8 +675,23 @@ export default function BlogEditorView({
     setBlockFormat(detectBlockFormat());
   };
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const handleOutsideClick = (e) => {
+      if (blockMenuRef.current && !blockMenuRef.current.contains(e.target)) {
+        setBlockMenuOpen(false);
+      }
+      if (menuBarRef.current && !menuBarRef.current.contains(e.target)) {
+        setOpenMenu('');
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
   const applyBlockFormat = (targetTag) => {
     setOpenMenu('');
+    setBlockMenuOpen(false);
     const validTags = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'blockquote']);
     const nextTag = validTags.has(targetTag) ? targetTag : 'p';
 
@@ -710,54 +728,264 @@ export default function BlogEditorView({
 
     const editorEl = visualEditorRef.current;
     if (!editorEl || typeof window === 'undefined') return;
-    editorEl.focus();
 
+    // Capture the active/saved range BEFORE calling editorEl.focus(), because focus() fires onFocus synchronously
     const sel = window.getSelection();
+    let activeRange = null;
+    if (sel && sel.rangeCount > 0) {
+      const cur = sel.getRangeAt(0);
+      if (editorEl.contains(cur.commonAncestorContainer)) {
+        activeRange = cur.cloneRange();
+      }
+    }
     if (
-      sel &&
+      !activeRange &&
       latestEditorSelectionRef.current &&
       editorEl.contains(latestEditorSelectionRef.current.commonAncestorContainer)
     ) {
-      sel.removeAllRanges();
-      sel.addRange(latestEditorSelectionRef.current);
+      activeRange = latestEditorSelectionRef.current.cloneRange();
     }
 
+    editorEl.focus({ preventScroll: true });
+    if (sel && activeRange) {
+      sel.removeAllRanges();
+      sel.addRange(activeRange);
+    }
+
+    const BLOCK_TAGS = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE']);
+    const NON_INLINE_TAGS = new Set([
+      ...BLOCK_TAGS,
+      'UL',
+      'OL',
+      'LI',
+      'TABLE',
+      'THEAD',
+      'TBODY',
+      'TR',
+      'TD',
+      'TH',
+      'HR',
+      'SECTION',
+      'ARTICLE',
+    ]);
+
+    const findBlockAncestor = (node) => {
+      let cur = node?.nodeType === 1 ? node : node?.parentElement;
+      while (cur && cur !== editorEl) {
+        if (cur.getAttribute?.('data-lead-form') === 'true') return null;
+        if (BLOCK_TAGS.has(cur.tagName)) return cur;
+        cur = cur.parentElement;
+      }
+      return null;
+    };
+
+    const findClosestLi = (node) => {
+      let cur = node?.nodeType === 1 ? node : node?.parentElement;
+      while (cur && cur !== editorEl) {
+        if (cur.tagName === 'LI') return cur;
+        cur = cur.parentElement;
+      }
+      return null;
+    };
+
+    const stripConflictingTypography = (node) => {
+      if (!node || node.nodeType !== 1) return;
+      node.style?.removeProperty?.('font-size');
+      node.style?.removeProperty?.('line-height');
+      node.querySelectorAll?.('[style]').forEach((el) => {
+        el.style.removeProperty('font-size');
+        el.style.removeProperty('line-height');
+      });
+    };
+
+    const convertBlockNode = (oldBlock, tagName) => {
+      const newBlock = document.createElement(tagName);
+      if (oldBlock.style?.textAlign) {
+        newBlock.style.textAlign = oldBlock.style.textAlign;
+      }
+      while (oldBlock.firstChild) {
+        const child = oldBlock.firstChild;
+        stripConflictingTypography(child);
+        newBlock.appendChild(child);
+      }
+      if (!newBlock.textContent?.trim() && !newBlock.querySelector('img, br')) {
+        newBlock.innerHTML = '<br>';
+      }
+      oldBlock.replaceWith(newBlock);
+      return newBlock;
+    };
+
+    const selectConvertedBlocks = (nodes, collapsed) => {
+      if (!sel || !nodes || nodes.length === 0) return;
+      const r = document.createRange();
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (collapsed) {
+        r.selectNodeContents(last);
+        r.collapse(false);
+      } else {
+        r.setStart(first, 0);
+        r.setEnd(last, last.childNodes.length);
+      }
+      sel.removeAllRanges();
+      sel.addRange(r);
+      latestEditorSelectionRef.current = r.cloneRange();
+    };
+
     try {
-      // Unwrap enclosing blockquote cleanly if switching back to paragraph/heading
-      if (nextTag !== 'blockquote' && sel && sel.rangeCount > 0) {
-        const startNode =
-          sel.getRangeAt(0).startContainer.nodeType === 1
-            ? sel.getRangeAt(0).startContainer
-            : sel.getRangeAt(0).startContainer.parentElement;
-        const enclosingBq = startNode?.closest ? startNode.closest('blockquote') : null;
-        if (enclosingBq && editorEl.contains(enclosingBq)) {
-          const replacementEl = document.createElement(nextTag);
-          while (enclosingBq.firstChild) replacementEl.appendChild(enclosingBq.firstChild);
-          if (!replacementEl.textContent?.trim() && !replacementEl.firstChild) {
-            replacementEl.innerHTML = '<br>';
-          }
-          enclosingBq.replaceWith(replacementEl);
-          const newRange = document.createRange();
-          newRange.selectNodeContents(replacementEl);
-          newRange.collapse(false);
+      // Ensure non-empty range or handle empty editor cleanly
+      if (!editorEl.firstChild || (!editorEl.textContent?.trim() && editorEl.children.length === 0)) {
+        editorEl.innerHTML = '';
+        const fresh = document.createElement(nextTag);
+        fresh.innerHTML = '<br>';
+        editorEl.appendChild(fresh);
+        if (sel) {
+          const r = document.createRange();
+          r.setStart(fresh, 0);
+          r.collapse(true);
           sel.removeAllRanges();
-          sel.addRange(newRange);
-          latestEditorSelectionRef.current = newRange.cloneRange();
+          sel.addRange(r);
+          latestEditorSelectionRef.current = r.cloneRange();
+        }
+        syncFromVisualEditor();
+        setBlockFormat(nextTag);
+        return;
+      }
+
+      const rangeToUse = activeRange || (sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null);
+      if (rangeToUse && editorEl.contains(rangeToUse.commonAncestorContainer)) {
+        // Handle direct editorEl container ranges (e.g. cursor positioned between child blocks)
+        let startNode = rangeToUse.startContainer;
+        let endNode = rangeToUse.endContainer;
+        if (startNode === editorEl) {
+          startNode =
+            editorEl.childNodes[rangeToUse.startOffset] ||
+            editorEl.childNodes[Math.max(0, rangeToUse.startOffset - 1)] ||
+            editorEl.firstChild;
+        }
+        if (endNode === editorEl) {
+          endNode =
+            editorEl.childNodes[Math.max(0, rangeToUse.endOffset - 1)] ||
+            editorEl.childNodes[rangeToUse.endOffset] ||
+            startNode;
+        }
+
+        const startBlock = findBlockAncestor(startNode);
+        const endBlock = findBlockAncestor(endNode);
+
+        // Case 1: Selection starts/ends inside existing block elements directly under editorEl
+        if (startBlock && endBlock && startBlock.parentElement === editorEl && endBlock.parentElement === editorEl) {
+          const targets = [];
+          let cursorEl = startBlock;
+          while (cursorEl) {
+            if (BLOCK_TAGS.has(cursorEl.tagName) && cursorEl.getAttribute?.('data-lead-form') !== 'true') {
+              targets.push(cursorEl);
+            }
+            if (cursorEl === endBlock) break;
+            cursorEl = cursorEl.nextElementSibling;
+          }
+          if (targets.length > 0) {
+            const converted = targets.map((b) => convertBlockNode(b, nextTag));
+            selectConvertedBlocks(converted, rangeToUse.collapsed);
+            syncFromVisualEditor();
+            setBlockFormat(nextTag);
+            return;
+          }
+        } else if (startBlock) {
+          const converted = convertBlockNode(startBlock, nextTag);
+          selectConvertedBlocks([converted], rangeToUse.collapsed);
           syncFromVisualEditor();
           setBlockFormat(nextTag);
           return;
+        } else {
+          // Case 2: Selection inside a list item (<li>) -> unwrap that item cleanly into the target block tag
+          const liEl = findClosestLi(startNode);
+          const listEl = liEl?.parentElement;
+          if (liEl && listEl && (listEl.tagName === 'UL' || listEl.tagName === 'OL') && listEl.parentElement === editorEl) {
+            const items = Array.from(listEl.children).filter((ch) => ch.tagName === 'LI');
+            const liIdx = items.indexOf(liEl);
+            if (liIdx !== -1) {
+              const beforeItems = items.slice(0, liIdx);
+              const afterItems = items.slice(liIdx + 1);
+              const converted = document.createElement(nextTag);
+              while (liEl.firstChild) {
+                stripConflictingTypography(liEl.firstChild);
+                converted.appendChild(liEl.firstChild);
+              }
+              if (!converted.textContent?.trim() && !converted.querySelector('img, br')) {
+                converted.innerHTML = '<br>';
+              }
+
+              const parent = listEl.parentElement;
+              if (beforeItems.length > 0) {
+                const beforeList = document.createElement(listEl.tagName.toLowerCase());
+                beforeItems.forEach((it) => beforeList.appendChild(it));
+                parent.insertBefore(beforeList, listEl);
+              }
+              parent.insertBefore(converted, listEl);
+              if (afterItems.length > 0) {
+                const afterList = document.createElement(listEl.tagName.toLowerCase());
+                afterItems.forEach((it) => afterList.appendChild(it));
+                parent.insertBefore(afterList, listEl);
+              }
+              listEl.remove();
+
+              selectConvertedBlocks([converted], rangeToUse.collapsed);
+              syncFromVisualEditor();
+              setBlockFormat(nextTag);
+              return;
+            }
+          }
+
+          // Case 3: Text node or inline node sitting directly inside visualEditorRef (no block wrapper yet)
+          const directNodes = Array.from(editorEl.childNodes);
+          const findDirectChild = (node) => {
+            let cur = node;
+            while (cur && cur !== editorEl && cur.parentNode !== editorEl) {
+              cur = cur.parentNode;
+            }
+            return cur && cur.parentNode === editorEl ? cur : null;
+          };
+          const isInlineDirectNode = (n) =>
+            Boolean(n) &&
+            (n.nodeType === 3 || (n.nodeType === 1 && !NON_INLINE_TAGS.has(n.tagName) && n.tagName !== 'BR'));
+
+          const anchorDirect = findDirectChild(startNode);
+          if (isInlineDirectNode(anchorDirect)) {
+            const idx = directNodes.indexOf(anchorDirect);
+            if (idx !== -1) {
+              let startIdx = idx;
+              let endIdx = idx;
+              while (startIdx > 0 && isInlineDirectNode(directNodes[startIdx - 1])) {
+                startIdx--;
+              }
+              while (endIdx < directNodes.length - 1 && isInlineDirectNode(directNodes[endIdx + 1])) {
+                endIdx++;
+              }
+              const newBlock = document.createElement(nextTag);
+              const firstDirect = directNodes[startIdx];
+              editorEl.insertBefore(newBlock, firstDirect);
+              for (let i = startIdx; i <= endIdx; i++) {
+                stripConflictingTypography(directNodes[i]);
+                newBlock.appendChild(directNodes[i]);
+              }
+              selectConvertedBlocks([newBlock], rangeToUse.collapsed);
+              syncFromVisualEditor();
+              setBlockFormat(nextTag);
+              return;
+            }
+          }
         }
       }
 
+      // Final fallback via execCommand
       document.execCommand('formatBlock', false, `<${nextTag}>`);
-
-      // Verify resulting container tag matches target; if browser kept text bare, wrap cleanly
-      const updatedSel = window.getSelection();
-      if (updatedSel && updatedSel.rangeCount > 0 && editorEl.contains(updatedSel.getRangeAt(0).startContainer)) {
-        latestEditorSelectionRef.current = updatedSel.getRangeAt(0).cloneRange();
-      }
     } catch {
-      // Fallback handled below
+      try {
+        document.execCommand('formatBlock', false, nextTag);
+      } catch {
+        // Ignore unsupported browser command
+      }
     }
 
     syncFromVisualEditor();
@@ -766,6 +994,7 @@ export default function BlogEditorView({
 
   const execEditorCmd = (cmd, val = null) => {
     setOpenMenu('');
+    setBlockMenuOpen(false);
     if (cmd === 'formatBlock' && val) {
       applyBlockFormat(String(val).replace(/[<>]/g, '').toLowerCase());
       return;
@@ -781,15 +1010,18 @@ export default function BlogEditorView({
       if (map[cmd]) insertTokenIntoEditor(map[cmd]);
       return;
     }
-    visualEditorRef.current?.focus();
+
+    const editorEl = visualEditorRef.current;
+    const savedBeforeFocus =
+      latestEditorSelectionRef.current && editorEl?.contains(latestEditorSelectionRef.current.commonAncestorContainer)
+        ? latestEditorSelectionRef.current.cloneRange()
+        : null;
+
+    editorEl?.focus({ preventScroll: true });
     const sel = window.getSelection();
-    if (
-      sel &&
-      latestEditorSelectionRef.current &&
-      visualEditorRef.current?.contains(latestEditorSelectionRef.current.commonAncestorContainer)
-    ) {
+    if (sel && savedBeforeFocus) {
       sel.removeAllRanges();
-      sel.addRange(latestEditorSelectionRef.current);
+      sel.addRange(savedBeforeFocus);
     }
     try {
       document.execCommand(cmd, false, val);
@@ -1676,9 +1908,9 @@ export default function BlogEditorView({
               <span className="text-xs text-gray-500 font-medium">{tocPreview.length} headings</span>
             </div>
 
-            <div className="border border-gray-200 rounded-xl overflow-hidden bg-white">
+            <div className="border border-gray-200 rounded-xl bg-white">
               {/* Top Menu Bar (File, Edit, View, Insert, Format, Tools, Table) */}
-              <div className="px-3 py-1.5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-700 bg-white relative">
+              <div ref={menuBarRef} className="px-3 py-1.5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-700 bg-white rounded-t-xl relative">
                 <div className="flex flex-wrap items-center gap-1">
                   {[
                     {
@@ -1789,20 +2021,62 @@ export default function BlogEditorView({
                   <Redo2 className="w-4 h-4" />
                 </button>
                 <div className="h-4 w-px bg-gray-200 mx-1" />
-                <select
-                  aria-label="Text block format"
-                  value={blockFormat}
-                  onMouseDown={captureVisualSelection}
-                  onChange={(e) => applyBlockFormat(e.target.value)}
-                  className="px-2.5 py-1 text-xs font-medium text-gray-800 bg-slate-50 border border-gray-200 rounded-md outline-none cursor-pointer"
-                >
-                  <option value="p">Paragraph</option>
-                  <option value="h1">Heading 1</option>
-                  <option value="h2">Heading 2</option>
-                  <option value="h3">Heading 3</option>
-                  <option value="h4">Heading 4</option>
-                  <option value="blockquote">Blockquote</option>
-                </select>
+                <div ref={blockMenuRef} className="relative">
+                  <button
+                    type="button"
+                    aria-label="Text block format"
+                    aria-expanded={blockMenuOpen}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      captureVisualSelection();
+                    }}
+                    onClick={() => {
+                      setOpenMenu('');
+                      setBlockMenuOpen((v) => !v);
+                    }}
+                    className="inline-flex items-center justify-between gap-2 min-w-[126px] px-2.5 py-1 text-xs font-semibold text-gray-800 bg-slate-50 hover:bg-slate-100 border border-gray-200 rounded-md outline-none cursor-pointer"
+                  >
+                    <span>
+                      {{
+                        p: 'Paragraph',
+                        h1: 'Heading 1',
+                        h2: 'Heading 2',
+                        h3: 'Heading 3',
+                        h4: 'Heading 4',
+                        blockquote: 'Blockquote',
+                      }[blockFormat] || 'Paragraph'}
+                    </span>
+                    <ChevronDown className={`w-3.5 h-3.5 text-gray-500 transition-transform ${blockMenuOpen ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {blockMenuOpen && (
+                    <div className="absolute left-0 top-full mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-xl py-1 z-40">
+                      {[
+                        { value: 'p', label: 'Paragraph', cls: 'text-xs font-normal text-gray-800' },
+                        { value: 'h1', label: 'Heading 1', cls: 'text-base font-extrabold text-gray-900' },
+                        { value: 'h2', label: 'Heading 2', cls: 'text-sm font-extrabold text-gray-900' },
+                        { value: 'h3', label: 'Heading 3', cls: 'text-[13px] font-bold text-[#024b30]' },
+                        { value: 'h4', label: 'Heading 4', cls: 'text-xs font-bold text-gray-800' },
+                        { value: 'blockquote', label: 'Blockquote', cls: 'text-xs italic text-gray-700 border-l-2 border-[#dc2626] pl-2' },
+                      ].map((opt) => {
+                        const active = blockFormat === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => applyBlockFormat(opt.value)}
+                            className={`w-full text-left px-3 py-1.5 cursor-pointer flex items-center justify-between ${
+                              active ? 'bg-[#0066e6] text-white' : 'hover:bg-slate-100'
+                            }`}
+                          >
+                            <span className={active ? 'font-bold text-white' : opt.cls}>{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
                 <div className="h-4 w-px bg-gray-200 mx-1" />
                 <button
                   type="button"
@@ -2032,12 +2306,12 @@ export default function BlogEditorView({
                     }
                   }}
                   aria-label="Blog content rich editor"
-                  className="min-h-[340px] p-5 text-sm sm:text-base text-gray-800 leading-relaxed outline-none prose prose-sm max-w-none [&_a]:text-[#024b30] [&_a]:font-semibold [&_a]:underline [&_a]:decoration-[#f5b318] [&_a]:decoration-2 [&_a]:underline-offset-2 [&_a]:cursor-pointer [&_h1]:text-2xl [&_h1]:font-extrabold [&_h1]:mt-5 [&_h1]:mb-2 [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:mt-4 [&_h3]:mb-1.5 [&_h4]:text-base [&_h4]:font-bold [&_h4]:mt-3 [&_h4]:mb-1 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-[#dc2626] [&_blockquote]:pl-3 [&_blockquote]:italic [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-gray-300 [&_th]:p-2 [&_th]:bg-slate-100 [&_td]:border [&_td]:border-gray-300 [&_td]:p-2"
+                  className="min-h-[340px] p-5 text-sm sm:text-base text-gray-800 leading-relaxed outline-none max-w-none [&_p]:my-2 [&_a]:text-[#024b30] [&_a]:font-semibold [&_a]:underline [&_a]:decoration-[#f5b318] [&_a]:decoration-2 [&_a]:underline-offset-2 [&_a]:cursor-pointer [&_h1]:text-2xl [&_h1]:sm:text-3xl [&_h1]:font-extrabold [&_h1]:text-gray-900 [&_h1]:mt-5 [&_h1]:mb-2 [&_h1]:leading-tight [&_h2]:text-xl [&_h2]:sm:text-2xl [&_h2]:font-extrabold [&_h2]:text-gray-900 [&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:leading-snug [&_h3]:text-lg [&_h3]:sm:text-xl [&_h3]:font-bold [&_h3]:text-[#024b30] [&_h3]:mt-3.5 [&_h3]:mb-1.5 [&_h3]:leading-snug [&_h4]:text-base [&_h4]:font-bold [&_h4]:text-gray-800 [&_h4]:mt-3 [&_h4]:mb-1 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-[#dc2626] [&_blockquote]:bg-red-50/40 [&_blockquote]:pl-3.5 [&_blockquote]:py-2 [&_blockquote]:my-3 [&_blockquote]:italic [&_blockquote]:text-gray-700 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-gray-300 [&_th]:p-2 [&_th]:bg-slate-100 [&_td]:border [&_td]:border-gray-300 [&_td]:p-2"
                 />
               )}
 
               {/* Editor Footer Bar */}
-              <div className="px-3.5 py-1.5 border-t border-gray-200 flex items-center justify-between text-[11px] text-gray-500 bg-white">
+              <div className="px-3.5 py-1.5 border-t border-gray-200 flex items-center justify-between text-[11px] text-gray-500 bg-white rounded-b-xl">
                 <button
                   type="button"
                   onClick={() => setShowShortcutHelp((v) => !v)}
