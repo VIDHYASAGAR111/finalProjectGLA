@@ -48,6 +48,7 @@ export default function BlogAdminPanel({
     setErrorMsg('');
     try {
       const res = await fetch('/api/blogs?all=1', {
+        cache: 'no-store',
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json',

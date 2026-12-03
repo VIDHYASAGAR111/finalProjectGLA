@@ -524,6 +524,7 @@ export default function BlogEditorView({
       justSavedIdRef.current = null;
       return;
     }
+    justSavedIdRef.current = null;
 
     if (initialPost) {
       const initialCat = initialPost.category || 'Online MBA';

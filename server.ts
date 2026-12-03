@@ -74,6 +74,13 @@ if (!fs.existsSync(DATA_DIR)) {
 const db = new DatabaseSync(DB_FILE);
 db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA busy_timeout = 5000;');
+const checkpointDb = () => {
+  try {
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+  } catch {
+    // Ignore non-fatal WAL checkpoint error
+  }
+};
 db.exec(`
   CREATE TABLE IF NOT EXISTS leads (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -842,6 +849,7 @@ Discover semester structure and fee options on the [Online B.Com (Hons.) Program
 };
 
 seedInitialBlogsIfNeeded();
+checkpointDb();
 
 // Scheduled post auto-publisher
 const publishDueScheduledBlogs = () => {
@@ -1275,6 +1283,181 @@ const fetchLeadsFromSupabase = async (limit: number) => {
     };
   }
   return { leads: rows };
+};
+
+// Centralized Supabase Blog Persistence Helpers (protects blogs across ephemeral container restarts when SUPABASE_SERVICE_ROLE_KEY is set)
+const getSupabaseBlogRestUrl = (): { url: string; serviceKey: string } | null => {
+  const cfg = getSupabaseConfig();
+  if (!cfg || !cfg.serviceRoleKey) return null;
+  try {
+    const parsed = new URL(cfg.endpointUrl);
+    return {
+      url: `${parsed.origin}/rest/v1/blog_posts`,
+      serviceKey: cfg.serviceRoleKey,
+    };
+  } catch {
+    return null;
+  }
+};
+
+const syncBlogToSupabase = async (row: BlogRow): Promise<void> => {
+  const sb = getSupabaseBlogRestUrl();
+  if (!sb || !row?.slug) return;
+
+  const basePayload = {
+    slug: row.slug,
+    title: row.title,
+    excerpt: row.excerpt || '',
+    content: row.content,
+    category: row.category || 'Course Guide',
+    author: row.author || 'GLA Online Academic Editorial',
+    image: row.image || '/gla_banner_1.webp',
+    image_alt: row.imageAlt || '',
+    read_time: row.readTime || '5 min read',
+    published_date: row.date || formatDisplayDate(),
+    status: row.status || 'published',
+    featured: Boolean(row.featured),
+    seo_title: row.seoTitle || '',
+    seo_description: row.seoDescription || '',
+    focus_keyword: row.focusKeyword || '',
+    keywords: row.keywords || '',
+  };
+
+  const extendedPayload = {
+    ...basePayload,
+    image_title: row.imageTitle || '',
+    tags_json: row.tagsJson || '[]',
+    faqs_json: row.faqsJson || '[]',
+    canonical_url: row.canonicalUrl || '',
+    no_index: Boolean(row.noIndex),
+    og_title: row.ogTitle || '',
+    og_description: row.ogDescription || '',
+    og_image: row.ogImage || '',
+    cta_enabled: row.ctaEnabled === undefined ? true : Boolean(row.ctaEnabled),
+    cta_title: row.ctaTitle || '',
+    cta_button_text: row.ctaButtonText || 'Apply Now',
+    cta_course: row.ctaCourse || '',
+    scheduled_at: row.scheduledAt || '',
+    published_at: row.publishedAt || '',
+  };
+
+  const sendUpsert = async (bodyObj: Record<string, unknown>) =>
+    fetch(`${sb.url}?on_conflict=slug`, {
+      method: 'POST',
+      headers: buildSupabaseHeaders(sb.serviceKey, {
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      }),
+      body: JSON.stringify(bodyObj),
+      signal: AbortSignal.timeout(5000),
+    });
+
+  try {
+    let res = await sendUpsert(extendedPayload);
+    if (!res.ok && res.status === 400) {
+      const errTxt = await res.text();
+      if (errTxt.includes('PGRST204') || errTxt.toLowerCase().includes('column')) {
+        res = await sendUpsert(basePayload);
+      }
+    }
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => '');
+      console.warn(`[SUPABASE BLOG NOTICE] Upsert returned HTTP ${res.status} for "${row.slug}": ${errTxt.slice(0, 180)}`);
+    }
+  } catch {
+    console.warn(`[SUPABASE BLOG NOTICE] Network timeout syncing "${row.slug}"; retained in local SQLite.`);
+  }
+};
+
+const deleteBlogFromSupabase = async (slug: string): Promise<void> => {
+  const sb = getSupabaseBlogRestUrl();
+  if (!sb || !slug) return;
+  try {
+    await fetch(`${sb.url}?slug=eq.${encodeURIComponent(slug)}`, {
+      method: 'DELETE',
+      headers: buildSupabaseHeaders(sb.serviceKey, { Prefer: 'return=minimal' }),
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    // Non-fatal
+  }
+};
+
+let blogsHydrationPromise: Promise<void> | null = null;
+const ensureBlogsHydrated = async (): Promise<void> => {
+  const sb = getSupabaseBlogRestUrl();
+  if (!sb) return;
+  if (blogsHydrationPromise) return blogsHydrationPromise;
+
+  blogsHydrationPromise = (async () => {
+    try {
+      const res = await fetch(`${sb.url}?select=*&order=id.asc`, {
+        method: 'GET',
+        headers: buildSupabaseHeaders(sb.serviceKey),
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!res.ok) return;
+      const remoteRows = (await res.json()) as Array<Record<string, unknown>>;
+      if (!Array.isArray(remoteRows)) return;
+
+      if (remoteRows.length === 0) {
+        const localRows = listAllBlogsStmt.all() as unknown as BlogRow[];
+        for (const r of localRows) {
+          await syncBlogToSupabase(r);
+        }
+        return;
+      }
+
+      for (const r of remoteRows) {
+        const slug = sanitizeBlogSlug(r.slug);
+        const title = sanitizeText(r.title, 180);
+        const content = sanitizeText(r.content, 45000);
+        if (!slug || !title || !content) continue;
+
+        const existing = getBlogBySlugAnyStmt.get(slug) as unknown as BlogRow | undefined;
+        if (!existing) {
+          insertBlogStmt.run(
+            slug,
+            title,
+            sanitizeText(r.excerpt, 500),
+            content,
+            sanitizeText(r.category || 'Course Guide', 80),
+            null,
+            sanitizeText(r.author || 'GLA Online Academic Editorial', 100),
+            null,
+            validateSafeBlogUrl(r.image, '/gla_banner_1.webp'),
+            sanitizeText(r.image_alt ?? r.imageAlt, 200) || title,
+            sanitizeText(r.image_title ?? r.imageTitle, 180) || title,
+            sanitizeText(r.read_time ?? r.readTime, 40) || estimateServerReadTime(content),
+            sanitizeText(r.published_date ?? r.date, 40) || formatDisplayDate(),
+            ALLOWED_BLOG_STATUSES.has(String(r.status || '').toLowerCase()) ? String(r.status).toLowerCase() : 'published',
+            r.featured ? 1 : 0,
+            sanitizeText(r.seo_title ?? r.seoTitle, 120) || title.slice(0, 65),
+            sanitizeText(r.seo_description ?? r.seoDescription, 240),
+            sanitizeText(r.focus_keyword ?? r.focusKeyword, 100),
+            sanitizeText(r.keywords, 300),
+            typeof r.tags_json === 'string' ? r.tags_json : '[]',
+            typeof r.faqs_json === 'string' ? r.faqs_json : '[]',
+            validateSafeBlogUrl(r.canonical_url ?? r.canonicalUrl, ''),
+            r.no_index || r.noIndex ? 1 : 0,
+            sanitizeText(r.og_title ?? r.ogTitle, 120),
+            sanitizeText(r.og_description ?? r.ogDescription, 240),
+            validateSafeBlogUrl(r.og_image ?? r.ogImage, '/gla_banner_1.webp'),
+            r.cta_enabled === false || r.cta_enabled === 0 ? 0 : 1,
+            sanitizeText(r.cta_title ?? r.ctaTitle, 160) || 'Admissions Open for 2026-27 Batch',
+            sanitizeText(r.cta_button_text ?? r.ctaButtonText, 60) || 'Apply Now',
+            sanitizeText(r.cta_course ?? r.ctaCourse, 120),
+            sanitizeText(r.scheduled_at ?? r.scheduledAt, 50),
+            sanitizeText(r.published_at ?? r.publishedAt, 60)
+          );
+        }
+      }
+      checkpointDb();
+    } catch {
+      // Fail-soft: allow local SQLite to serve without blocking startup
+    }
+  })();
+
+  return blogsHydrationPromise;
 };
 
 // HTML Email Notification Generator
@@ -2422,8 +2605,9 @@ const mapBlogRow = (r: BlogRow) => ({
 });
 
 // Public / Admin Blog Listing (with pagination, categorySlug, search, status)
-app.get('/api/blogs', (req: Request, res: Response) => {
+app.get('/api/blogs', async (req: Request, res: Response) => {
   try {
+    await ensureBlogsHydrated();
     publishDueScheduledBlogs();
     const wantsAll = req.query.all === '1' || req.query.all === 'true';
     let rows: ReturnType<typeof mapBlogRow>[];
@@ -2493,8 +2677,9 @@ app.get('/api/blogs/check-slug', adminCmsRateLimiter, requireAdminAuth, (req: Re
 });
 
 // Single Blog Post by Slug (Public strictly enforces status = 'published')
-app.get('/api/blogs/:slug', (req: Request, res: Response) => {
+app.get('/api/blogs/:slug', async (req: Request, res: Response) => {
   try {
+    await ensureBlogsHydrated();
     publishDueScheduledBlogs();
     const slug = sanitizeBlogSlug(req.params.slug);
     if (!slug) {
@@ -2635,7 +2820,7 @@ const normalizeBlogInput = (b: Record<string, unknown>, existing?: BlogRow) => {
 };
 
 // Protected CMS: Create Blog Post
-app.post('/api/blogs', adminCmsRateLimiter, requireAdminAuth, (req: Request, res: Response) => {
+app.post('/api/blogs', adminCmsRateLimiter, requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const b = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
       ? (req.body as Record<string, unknown>)
@@ -2688,7 +2873,11 @@ app.post('/api/blogs', adminCmsRateLimiter, requireAdminAuth, (req: Request, res
       fields.publishedAt
     );
 
+    checkpointDb();
     const created = getBlogByIdStmt.get(Number(result.lastInsertRowid)) as unknown as BlogRow | undefined;
+    if (created) {
+      await syncBlogToSupabase(created);
+    }
     return res.status(201).json({ success: true, post: created ? mapBlogRow(created) : null });
   } catch (err) {
     console.error('Failed to create blog post:', err);
@@ -2697,7 +2886,7 @@ app.post('/api/blogs', adminCmsRateLimiter, requireAdminAuth, (req: Request, res
 });
 
 // Protected CMS: Update Blog Post
-app.put('/api/blogs/:id', adminCmsRateLimiter, requireAdminAuth, (req: Request, res: Response) => {
+app.put('/api/blogs/:id', adminCmsRateLimiter, requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const id = parseInt(String(req.params.id || ''), 10);
     if (!Number.isFinite(id) || id <= 0) {
@@ -2758,7 +2947,14 @@ app.put('/api/blogs/:id', adminCmsRateLimiter, requireAdminAuth, (req: Request, 
       id
     );
 
+    checkpointDb();
     const updated = getBlogByIdStmt.get(id) as unknown as BlogRow | undefined;
+    if (updated) {
+      if (existing.slug !== updated.slug) {
+        await deleteBlogFromSupabase(existing.slug);
+      }
+      await syncBlogToSupabase(updated);
+    }
     return res.json({ success: true, post: updated ? mapBlogRow(updated) : null });
   } catch (err) {
     console.error('Failed to update blog post:', err);
@@ -2767,7 +2963,7 @@ app.put('/api/blogs/:id', adminCmsRateLimiter, requireAdminAuth, (req: Request, 
 });
 
 // Protected CMS: Quick Status Change (Publish / Unpublish / Pending)
-app.patch('/api/blogs/:id/status', adminCmsRateLimiter, requireAdminAuth, (req: Request, res: Response) => {
+app.patch('/api/blogs/:id/status', adminCmsRateLimiter, requireAdminAuth, async (req: Request, res: Response) => {
   const id = parseInt(String(req.params.id || ''), 10);
   const nextStatus = sanitizeText(req.body?.status, 20).toLowerCase();
   if (!Number.isFinite(id) || id <= 0 || !ALLOWED_BLOG_STATUSES.has(nextStatus)) {
@@ -2782,12 +2978,14 @@ app.patch('/api/blogs/:id/status', adminCmsRateLimiter, requireAdminAuth, (req: 
     publishedAt,
     id
   );
+  checkpointDb();
   const updated = getBlogByIdStmt.get(id) as unknown as BlogRow | undefined;
+  if (updated) await syncBlogToSupabase(updated);
   return res.json({ success: true, post: updated ? mapBlogRow(updated) : null });
 });
 
 // Protected CMS: Duplicate Blog Post as Draft
-app.post('/api/blogs/:id/duplicate', adminCmsRateLimiter, requireAdminAuth, (req: Request, res: Response) => {
+app.post('/api/blogs/:id/duplicate', adminCmsRateLimiter, requireAdminAuth, async (req: Request, res: Response) => {
   const id = parseInt(String(req.params.id || ''), 10);
   const existing = Number.isFinite(id) && id > 0 ? (getBlogByIdStmt.get(id) as unknown as BlogRow | undefined) : undefined;
   if (!existing) return res.status(404).json({ success: false, error: 'Blog post not found.' });
@@ -2828,21 +3026,26 @@ app.post('/api/blogs/:id/duplicate', adminCmsRateLimiter, requireAdminAuth, (req
     '',
     ''
   );
+  checkpointDb();
   const created = getBlogByIdStmt.get(Number(resIns.lastInsertRowid)) as unknown as BlogRow | undefined;
+  if (created) await syncBlogToSupabase(created);
   return res.status(201).json({ success: true, post: created ? mapBlogRow(created) : null });
 });
 
 // Protected CMS: Delete Blog Post
-app.delete('/api/blogs/:id', adminCmsRateLimiter, requireAdminAuth, (req: Request, res: Response) => {
+app.delete('/api/blogs/:id', adminCmsRateLimiter, requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const id = parseInt(String(req.params.id || ''), 10);
     if (!Number.isFinite(id) || id <= 0) {
       return res.status(400).json({ success: false, error: 'Invalid blog post ID.' });
     }
+    const existing = getBlogByIdStmt.get(id) as unknown as BlogRow | undefined;
     const result = deleteBlogStmt.run(id);
     if (result.changes === 0) {
       return res.status(404).json({ success: false, error: 'Blog post not found.' });
     }
+    checkpointDb();
+    if (existing?.slug) await deleteBlogFromSupabase(existing.slug);
     return res.json({ success: true });
   } catch (err) {
     console.error('Failed to delete blog post:', err);
@@ -3673,7 +3876,15 @@ async function startServer() {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`GLA Online University Server running on http://0.0.0.0:${PORT} (mode: ${isProduction ? 'production' : 'development'})`);
     console.log(`SQLite database active at: ${DB_FILE}`);
+    void ensureBlogsHydrated();
   });
+
+  const handleShutdown = () => {
+    checkpointDb();
+    process.exit(0);
+  };
+  process.on('SIGINT', handleShutdown);
+  process.on('SIGTERM', handleShutdown);
 }
 
 startServer();

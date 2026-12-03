@@ -1439,4 +1439,65 @@ html {
   #hero-section .hero-desktop-form {
     display: flex !important;
   }
+
+  #program-hero-banner {
+    --program-form-reserve: 356px;
+  }
+
+  @media (min-width: 1280px) {
+    #program-hero-banner {
+      --program-form-reserve: 392px;
+    }
+  }
+
+  #program-hero-banner .program-hero-stage {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: calc((100% - var(--program-form-reserve)) / var(--visible-fraction, 0.79));
+    height: auto;
+    aspect-ratio: 2400 / 923;
+    transform: translateX(calc(-1 * var(--left-crop, 0) * 100%));
+    -webkit-mask-image: linear-gradient(to right, #000 94%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 94%, transparent 100%);
+    pointer-events: none;
+  }
+
+  #program-hero-banner .program-hero-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: left bottom;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 100%);
+  }
+
+  #program-hero-banner .hero-desktop-form {
+    display: block !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  #program-hero-banner .program-hero-container {
+    aspect-ratio: 2400 / 923 !important;
+    min-height: 0 !important;
+  }
+
+  #program-hero-banner .program-hero-stage {
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    transform: none !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  #program-hero-banner .program-hero-img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    object-position: center center !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
 }
