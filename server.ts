@@ -586,10 +586,13 @@ const seedCmsDefaults = () => {
 
 seedCmsDefaults();
 
+let didFreshBlogSeed = false;
+
 const seedInitialBlogsIfNeeded = () => {
   try {
     const row = countBlogsStmt.get() as unknown as { count: number } | undefined;
     if (row && row.count > 0) return;
+    didFreshBlogSeed = true;
 
     const initialPosts = [
       {
@@ -771,26 +774,209 @@ Online BBA students save heavily on hostel and commute costs while gaining 2 to 
         author: 'GLA Commerce Department',
         image: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=1000&q=80',
         imageAlt: 'Commerce student preparing accounting and CA studies alongside Online B.Com Hons',
-        readTime: '5 min read',
+        readTime: '7 min read',
         excerpt: 'How an accredited online B.Com (Hons.) allows commerce students to prepare for CA, CS, and CMA without timetable clashes.',
         featured: 0,
         seoTitle: 'Why Online B.Com (Hons.) is Ideal for CA, CS & Finance Students',
         seoDescription: 'Learn how UGC-entitled Online B.Com (Hons.) helps commerce aspirants balance CA, CS, and CMA preparation with flexible learning and affordable fees.',
-        focusKeyword: 'Online B.Com (Hons.)',
-        keywords: 'Online B.Com Hons, B.Com with CA preparation, GLA Online B.Com fees',
+        focusKeyword: 'online B.Com honours, online commerce degree, online B.Com fees, online B.Com eligibility, UGC-DEB a',
+        keywords: 'Online B.Com Hons, B.Com with CA preparation, GLA Online B.Com fees, Commerce Degree, Distance Education India, UGC-DEB Approved Courses, Career After B.Com, Online Degree Courses',
         ctaCourse: 'Bachelor of Commerce (Hons.) [B.Com]',
-        faqs: [],
-        content: `## Ideal Synergy for CA, CS, and CMA Aspirants
+        ctaTitle: 'Get Free Counseling',
+        faqs: [
+          { question: 'What is the duration of an online B.Com (Hons.)?', answer: 'Most programs run for three years, while some universities offer a four-year structure aligned with the new education policy.' },
+          { question: 'Can I do CA or CS along with this degree?', answer: 'Yes, provided the university and program carry UGC-DEB approval. Always check the specific job notification for eligibility details.' },
+          { question: 'What is the eligibility for admission?', answer: 'Generally, you need to pass Class 12 from a recognized board. Some universities prefer commerce or mathematics backgrounds, though many accept all streams.' },
+          { question: 'How are exams conducted in online programs?', answer: 'Most universities hold proctored exams either online or at designated centers. Rules differ, so confirm with your chosen institution.' },
+          { question: 'Will I get placement support?', answer: 'Many universities offer career services, resume workshops, and job portals. The level of support varies, so ask before enrolling.' },
+          { question: 'What is the difference between Hons. and a general B.Com in an online format?', answer: 'The honors track offers deeper specialization, advanced papers, and often a project, while the general course covers a wider but shallower range.' },
+          { question: 'How many hours should I study each week?', answer: "Plan for 10 to 15 hours weekly. That's enough for most students if they stay consistent." },
+        ],
+        content: `**Why Online B.Com (Hons.) Is the Smart Choice for Commerce Students**
 
-Preparing for rigorous professional finance certifications like Chartered Accountancy (CA), Company Secretary (CS), or CMA requires dedicated daytime focus and articleship flexibility.
+Think about these two individuals. One takes three hours a day on buses and trains to get to a packed lecture room. While the other studies are done at home and after completing the class in financial accounting, he or she has the whole afternoon to work on an internship. They both end up with a commerce degree. Who do you think is more likely to get a job right out of college?
 
-### Why Commerce Learners Prefer Online B.Com (Hons.)
+This is the true benefit of online [B.Com (Hons).](https://glauniversity.online/program/online-bcom-hons) In this type of program, you get the same quality of knowledge like in the traditional program, but you get your time back. Now let us look at what is making so many students of commerce opt for it.
 
-- **Zero Timetable Clashes:** Study recorded lectures and weekend sessions alongside coaching and articleship.
-- **Honours Rigor in Taxation & Accounting:** Deepen corporate law, GST, financial auditing, and investment fundamentals.
-- **Seamless Digital Exams:** Remote proctored assessments eliminate travel disruptions during peak exam months.
+[LEAD_FORM headline="Get The Free Counseling" subtext="Fill the form and our team will call you back" button="Apply Now"]
 
-Discover semester structure and fee options on the [Online B.Com (Hons.) Program Page](/program/online-bcom-hons).`,
+**What an Online B.Com. (Hons.) Actually, it is**
+
+B.Com (Hons.) is an online degree program in commerce that takes either three or four years to complete. The online mode includes video lectures, live sessions, e-books, assignments, and online examinations. The word "Hons" indicates that one is required to study more thoroughly and in-depth topics such as accounting, finance, taxation, or business law as compared to a pass degree program.
+
+### **How It Differs from a Regular B.Com**
+
+A pass degree in B.Com has its scope spread out to many topics with less depth. On the other hand, in the honors program, your scope becomes more concentrated. You choose your specialty, do more advanced courses, and even have to write a project/dissertation. It is much like comparing a meal where you have many foods on your plate versus one where you have fewer but mastered dishes.
+
+### **Who Offers It and Who Recognizes It**
+
+Many UGC-eligible universities have online courses, and the degrees offered have equal status as campus-based degrees, provided that the course is duly approved. Please do not pay a single rupee until and unless you see the [UGC DEB](https://deb.ugc.ac.in/) accreditation on the website. Degrees without accreditation are worthless pieces of paper.
+
+## **Flexibility That Fits Real Life**
+
+It is not everyone who can leave his/her entire life for three years. Some students have to earn for their families. Some others need to build up another career apart from education in colleges such as CA, CS, and CMA. Online education follows you wherever you go.
+
+### **Study While You Work or Intern**
+
+With audio recordings of classes, you don’t have to worry about missing a class due to shift work. You can stop, replay, and review the lecture on depreciation methods until you understand it. Try doing this in a crowded classroom!
+
+#### **A Sample Weekly Routine**
+
+Here's one way a working student might plan a week:
+
+- Monday to Thursday: one hour of recorded lectures in the morning, 30 minutes of notes at night
+- Friday: assignments and doubt-clearing sessions
+- Saturday: live class or mock test
+- Sunday: rest, or catch up if you slipped
+
+It isn't a rigid timetable. It's a starting point you can tweak.
+
+## **Cost Benefits You Can Count On**
+
+Money is important, and business majors understand this more than most. Your life revolves around budgeting, so why not use this concept in your college experience?
+
+### **Fees, Commuting, and Hidden Savings**
+
+The tuition fees for the online course are normally cheaper compared to those of the on-campus courses. However, the savings do not end there alone. You save on boarding costs, transport costs, mess costs, and the cost of printed course materials. This makes a huge sum of money after three years. For example, the students who come from small towns like Varanasi do not have to shift cities to pursue an established university program anymore.
+
+## **Skills You Pick Up Along the Way**
+
+A degree is the entry card, while skills keep you in the room. B.Com (Hons.) online course students usually acquire both inadvertently.
+
+### **Technical Skills**
+
+Expect hands-on exposure to tools that employers actually use:
+
+- Tally and accounting software
+- Excel for data analysis and reporting
+- GST filing basics and income tax computation
+- Introductory data analytics and financial modeling
+
+Learning these inside the program means you graduate with something real to show during interviews.
+
+### **Soft Skills**
+
+There is one thing that everyone misses. Learning online will make you accountable for your schedule, communicate through written work, and discipline yourself all by yourself. All these are exactly the kind of skills that are required by today’s workplace. In a way, you are preparing for the workplace while gaining your degree.
+
+## **Career Paths After the Degree**
+
+So what happens once you hold the certificate? Quite a lot, actually.
+
+### **Jobs You Can Apply For**
+
+- Accountant or senior accounts executive
+- Financial analyst
+- Tax consultant
+- Auditor
+- Banking and insurance associate
+- Business development executive
+- Investment research associate
+
+Commerce is one of the most versatile fields out there. Every company, from a corner shop to a multinational, needs people who understand money.
+
+### **Higher Study Options**
+
+The same degree qualifies you for M.Com, MBA, CA, CMA, CFA, and CS as well. Many students go for certification alongside their studies, and with the online mode, the task becomes much easier than what it seems.
+
+## **How to Choose the Right Online Program**
+
+Not all programs are equal. Some are great. Others are just glorified collections of videos with a name at the top. It will pay off to do some research ahead of time.
+
+### **Checklist Before You Enroll**
+
+- Confirm [UGC-DEB](https://deb.ugc.ac.in/) approval and the university's NAAC grade
+- Check whether exams are conducted in a proctored, credible way
+- Look at the faculty profiles and their industry experience
+- Ask about live sessions, doubt support, and placement assistance
+- Read the full fee structure, including exam and admin charges
+- Talk to current students or alumni, not just the admission counselor
+
+If a program avoids answering any of these, treat that as a red flag.
+
+## **Common Worries, Answered Honestly**
+
+**"Will employers take my degree seriously?"** Indeed, provided it is from an accredited university. Employers take into consideration the reputation of the university, your competencies, and performance in interviews.
+
+**"Will I feel isolated?"** It is possible. Get into study groups, participate in live classes, and use discussion boards. Community does not materialize by itself, so go make one.
+
+**"Can I stay motivated without a teacher in the room?"** That all depends on you. Start with small goals for each week, monitor your progress, and reward yourself. Discipline is a skill that requires practice.
+
+[LEAD_FORM headline="Get Free Counseling" subtext="Fill the form and our team will call you back" button="Apply Now"]
+
+## **Conclusion**
+
+An online [B.Com (Hons.)](https://glauniversity.online/program/online-bcom-hons) course provides an unusual combination of being able to achieve depth of knowledge in your field, flexibility in your timetable, and savings in your budget. It will not do any work for you, and it requires discipline. But if you choose the right program, persist in your studies, and make use of the available free time to complete internships or other relevant certifications, then you'll be entering the job market before many of your contemporaries who chose the conventional route. It's sometimes a wise choice, even if not a noisy one.`,
+      },
+      {
+        slug: 'gla-university-online-mba-admission-fees-eligibility-specializations-career-guide',
+        title: 'GLA University Online MBA: Admission, Fees, Eligibility, Specializations & Career Guide',
+        date: '03 Dec 2026',
+        category: 'Executive Education',
+        author: 'GLA Online Academic Editorial',
+        image: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1000&q=80',
+        imageAlt: 'GLA University Online MBA learners collaborating on management and analytics strategy',
+        readTime: '8 min read',
+        excerpt: 'Complete 2026-27 guide to GLA University Online MBA: admission process, semester fees & No-Cost EMI, eligibility criteria, 7 specializations, and placement career scope.',
+        featured: 1,
+        seoTitle: 'GLA University Online MBA: Admission, Fees, Eligibility & Guide',
+        seoDescription: 'Explore GLA University Online MBA admission steps, ₹97,000 total fees with No-Cost EMI, eligibility, 7 industry specializations, and placement career roles.',
+        focusKeyword: 'GLA University Online MBA Admission Fees Eligibility',
+        keywords: 'GLA University Online MBA, GLA Online MBA fees, GLA Online MBA admission, GLA Online MBA specializations, UGC approved Online MBA',
+        ctaCourse: 'Master of Business Administration (MBA)',
+        faqs: [
+          { question: 'What is the total fee for GLA University Online MBA?', answer: 'The total program fee for GLA University Online MBA is ₹97,000 (₹24,250 per semester or ₹48,500 per year), with No-Cost EMI starting at ₹4,042/month and up to ₹3,000 benefit on one-time lump-sum payment.' },
+          { question: 'What specializations are offered in GLA University Online MBA?', answer: 'GLA Online MBA offers 7 specializations: Banking and Financial Services, Business Analytics, Operations Management, Supply Chain Management, Marketing Management, Human Resource Management, and Information Technology Management.' },
+          { question: 'What is the eligibility for GLA Online MBA admission?', answer: 'Candidates must hold a Bachelor degree in any discipline from a recognized university or institution. Final-year undergraduate students awaiting results are also eligible to apply.' },
+          { question: 'Is GLA University Online MBA UGC entitled and valid for jobs?', answer: 'Yes, GLA University Online MBA is UGC-DEB entitled and NAAC A+ (3.46 CGPA) accredited, holding equal statutory equivalence to an on-campus MBA degree for corporate roles and government jobs.' },
+        ],
+        content: `## GLA University Online MBA: Admission, Fees, Eligibility, Specializations & Career Guide
+
+For working professionals and recent graduates aiming to move into management and leadership roles without stepping away from employment, the **GLA University Online MBA** delivers a UGC-entitled, NAAC A+ accredited postgraduate business degree designed for modern corporate careers.
+
+### Key Program Highlights
+
+- **Degree Recognition:** UGC-DEB Entitled and NAAC A+ Accredited (3.46 CGPA), holding the same statutory equivalence as an on-campus regular MBA.
+- **Duration:** 2 Years (4 Semesters) with 24/7 LMS access, recorded lectures, and live interactive weekend sessions.
+- **Assessments:** 100% online AI-proctored exams (30% continuous internal assessments + 70% term-end exams).
+- **Placement Support:** Dedicated career coaching, resume workshops, and access to 3,000+ corporate hiring partners.
+
+### Eligibility Criteria
+
+Any graduate holding a **Bachelor's degree in any discipline** from a recognized university or institute is eligible to apply. Final-year undergraduate students awaiting their examination results can also submit their admission application. Entrance exams like CAT or MAT are not mandatory.
+
+### Fee Structure & No-Cost EMI Plans
+
+GLA Online maintains transparent semester-wise pricing with flexible payment support:
+
+- **Per Semester Fee:** ₹24,250
+- **Annual Fee:** ₹48,500 (₹1,000 benefit on annual first-year fee payment)
+- **Total Program Fee:** ₹97,000 (₹3,000 scholarship benefit on upfront lump-sum payment)
+- **No-Cost EMI:** Starts at **₹4,042 / month**
+
+### 7 Industry-Focused Specializations
+
+Learners can tailor their Online MBA across high-growth business domains:
+
+1. **Banking and Financial Services:** Financial risk management, corporate banking dynamics, fintech solutions, and investment analysis.
+2. **Business Analytics:** Managerial decision-making, predictive modeling with Python/R, and BI dashboarding with Power BI and Tableau.
+3. **Marketing Management:** Brand equity, consumer behavior, digital marketing funnels, and omnichannel growth strategy.
+4. **Human Resource Management:** Strategic talent acquisition, HR analytics, performance reward systems, and labor compliance.
+5. **Operations Management:** Lean systems, Six Sigma quality frameworks, ERP workflows, and project lifecycle management.
+6. **Supply Chain Management:** Global logistics optimization, inventory strategy, warehousing, and sustainable supply networks.
+7. **Information Technology Management:** Cloud strategy, enterprise IT governance, cyber risk mitigation, and digital transformation.
+
+[APPLY_NOW_CTA]
+
+### Step-by-Step Online Admission Process
+
+1. Fill in the online admission enquiry form on the [Online MBA Program Page](/program/online-mba) or [Admissions Portal](/apply).
+2. Complete digital document upload (10th, 12th, and graduation marksheets along with government ID).
+3. Pay the semester, annual, or No-Cost EMI installment securely online.
+4. Receive LMS login credentials and start attending weekend live faculty masterclasses.
+
+### Career Scope & Job Roles After GLA Online MBA
+
+Graduates advance into management roles including **Business Consultant & Strategy Analyst**, **Senior Marketing & Brand Manager**, **Corporate Financial Analyst**, **Operations Head & Supply Chain Lead**, **HR Business Partner (HRBP)**, and **Product Manager** across leading firms such as TCS, Infosys, Accenture, Deloitte, HDFC Bank, Amazon, KPMG, and Wipro.`,
       },
     ];
 
@@ -831,7 +1017,7 @@ Discover semester structure and fee options on the [Online B.Com (Hons.) Program
           p.seoDescription,
           p.image,
           1,
-          'Admissions Open for 2026-27 Batch',
+          p.ctaTitle || 'Admissions Open for 2026-27 Batch',
           'Apply Now',
           p.ctaCourse,
           '',
@@ -848,7 +1034,295 @@ Discover semester structure and fee options on the [Online B.Com (Hons.) Program
   }
 };
 
+// One-time safeguard: remove any Shoolini (Solan) blogs that leaked into local GLA SQLite
+// Note: Strictly modifies ONLY local GLA SQLite; never touches website_id='shoolini' rows in Supabase.
+const LEAKED_NON_GLA_SLUGS = [
+  'shoolini-online-mba-admission-fees-eligibility-career-guide',
+  'entrepreneurship-education',
+  'career-opportunities-law',
+  'pay-after-placement-guide',
+  'ai-changing-jobs',
+];
+
+const purgeLeakedNonGlaBlogs = () => {
+  try {
+    const placeholders = LEAKED_NON_GLA_SLUGS.map(() => '?').join(', ');
+    db.prepare(
+      `DELETE FROM blog_posts WHERE slug IN (${placeholders}) OR lower(slug) LIKE 'shoolini-%' OR lower(title) LIKE '%shoolini%' OR lower(content) LIKE '%shoolini university%'`
+    ).run(...LEAKED_NON_GLA_SLUGS);
+  } catch (err) {
+    console.warn('Non-GLA blog cleanup warning:', err);
+  }
+};
+
+// Ensure the GLA Online MBA Admission, Fees, Eligibility, Specializations & Career Guide blog exists once
+const ensureGlaMbaGuideSeededOnce = () => {
+  try {
+    const flag = db.prepare("SELECT value FROM cms_settings WHERE key = 'gla_mba_guide_seeded_v1'").get() as unknown as { value: string } | undefined;
+    if (flag?.value === '1') return;
+
+    const targetSlug = 'gla-university-online-mba-admission-fees-eligibility-specializations-career-guide';
+    const existing = getBlogBySlugAnyStmt.get(targetSlug) as unknown as BlogRow | undefined;
+    if (!existing) {
+      const catRow = db.prepare('SELECT id FROM cms_categories WHERE name = ? LIMIT 1').get('Executive Education') as unknown as { id: number } | undefined;
+      const authRow = db.prepare('SELECT id FROM cms_authors WHERE name = ? LIMIT 1').get('GLA Online Academic Editorial') as unknown as { id: number } | undefined;
+      const title = 'GLA University Online MBA: Admission, Fees, Eligibility, Specializations & Career Guide';
+      const keywords = 'GLA University Online MBA, GLA Online MBA fees, GLA Online MBA admission, GLA Online MBA specializations, UGC approved Online MBA';
+      const faqs = [
+        { question: 'What is the total fee for GLA University Online MBA?', answer: 'The total program fee for GLA University Online MBA is ₹97,000 (₹24,250 per semester or ₹48,500 per year), with No-Cost EMI starting at ₹4,042/month and up to ₹3,000 benefit on one-time lump-sum payment.' },
+        { question: 'What specializations are offered in GLA University Online MBA?', answer: 'GLA Online MBA offers 7 specializations: Banking and Financial Services, Business Analytics, Operations Management, Supply Chain Management, Marketing Management, Human Resource Management, and Information Technology Management.' },
+        { question: 'What is the eligibility for GLA Online MBA admission?', answer: 'Candidates must hold a Bachelor degree in any discipline from a recognized university or institution. Final-year undergraduate students awaiting results are also eligible to apply.' },
+        { question: 'Is GLA University Online MBA UGC entitled and valid for jobs?', answer: 'Yes, GLA University Online MBA is UGC-DEB entitled and NAAC A+ (3.46 CGPA) accredited, holding equal statutory equivalence to an on-campus MBA degree for corporate roles and government jobs.' },
+      ];
+      const content = `## GLA University Online MBA: Admission, Fees, Eligibility, Specializations & Career Guide
+
+For working professionals and recent graduates aiming to move into management and leadership roles without stepping away from employment, the **GLA University Online MBA** delivers a UGC-entitled, NAAC A+ accredited postgraduate business degree designed for modern corporate careers.
+
+### Key Program Highlights
+
+- **Degree Recognition:** UGC-DEB Entitled and NAAC A+ Accredited (3.46 CGPA), holding the same statutory equivalence as an on-campus regular MBA.
+- **Duration:** 2 Years (4 Semesters) with 24/7 LMS access, recorded lectures, and live interactive weekend sessions.
+- **Assessments:** 100% online AI-proctored exams (30% continuous internal assessments + 70% term-end exams).
+- **Placement Support:** Dedicated career coaching, resume workshops, and access to 3,000+ corporate hiring partners.
+
+### Eligibility Criteria
+
+Any graduate holding a **Bachelor's degree in any discipline** from a recognized university or institute is eligible to apply. Final-year undergraduate students awaiting their examination results can also submit their admission application. Entrance exams like CAT or MAT are not mandatory.
+
+### Fee Structure & No-Cost EMI Plans
+
+GLA Online maintains transparent semester-wise pricing with flexible payment support:
+
+- **Per Semester Fee:** ₹24,250
+- **Annual Fee:** ₹48,500 (₹1,000 benefit on annual first-year fee payment)
+- **Total Program Fee:** ₹97,000 (₹3,000 scholarship benefit on upfront lump-sum payment)
+- **No-Cost EMI:** Starts at **₹4,042 / month**
+
+### 7 Industry-Focused Specializations
+
+Learners can tailor their Online MBA across high-growth business domains:
+
+1. **Banking and Financial Services:** Financial risk management, corporate banking dynamics, fintech solutions, and investment analysis.
+2. **Business Analytics:** Managerial decision-making, predictive modeling with Python/R, and BI dashboarding with Power BI and Tableau.
+3. **Marketing Management:** Brand equity, consumer behavior, digital marketing funnels, and omnichannel growth strategy.
+4. **Human Resource Management:** Strategic talent acquisition, HR analytics, performance reward systems, and labor compliance.
+5. **Operations Management:** Lean systems, Six Sigma quality frameworks, ERP workflows, and project lifecycle management.
+6. **Supply Chain Management:** Global logistics optimization, inventory strategy, warehousing, and sustainable supply networks.
+7. **Information Technology Management:** Cloud strategy, enterprise IT governance, cyber risk mitigation, and digital transformation.
+
+[APPLY_NOW_CTA]
+
+### Step-by-Step Online Admission Process
+
+1. Fill in the online admission enquiry form on the [Online MBA Program Page](/program/online-mba) or [Admissions Portal](/apply).
+2. Complete digital document upload (10th, 12th, and graduation marksheets along with government ID).
+3. Pay the semester, annual, or No-Cost EMI installment securely online.
+4. Receive LMS login credentials and start attending weekend live faculty masterclasses.
+
+### Career Scope & Job Roles After GLA Online MBA
+
+Graduates advance into management roles including **Business Consultant & Strategy Analyst**, **Senior Marketing & Brand Manager**, **Corporate Financial Analyst**, **Operations Head & Supply Chain Lead**, **HR Business Partner (HRBP)**, and **Product Manager** across leading firms such as TCS, Infosys, Accenture, Deloitte, HDFC Bank, Amazon, KPMG, and Wipro.`;
+
+      const seoTitle = 'GLA University Online MBA: Admission, Fees, Eligibility & Guide';
+      const seoDescription = 'Explore GLA University Online MBA admission steps, ₹97,000 total fees with No-Cost EMI, eligibility, 7 industry specializations, and placement career roles.';
+      const image = 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1000&q=80';
+      insertBlogStmt.run(
+        targetSlug,
+        title,
+        'Complete 2026-27 guide to GLA University Online MBA: admission process, semester fees & No-Cost EMI, eligibility criteria, 7 specializations, and placement career scope.',
+        content,
+        'Executive Education',
+        catRow?.id ?? null,
+        'GLA Online Academic Editorial',
+        authRow?.id ?? null,
+        image,
+        'GLA University Online MBA learners collaborating on management and analytics strategy',
+        title,
+        '8 min read',
+        formatDisplayDate(),
+        'published',
+        1,
+        seoTitle,
+        seoDescription,
+        'GLA University Online MBA Admission Fees Eligibility',
+        keywords,
+        JSON.stringify(keywords.split(',').map((k) => k.trim()).filter(Boolean)),
+        JSON.stringify(faqs),
+        '',
+        0,
+        seoTitle,
+        seoDescription,
+        image,
+        1,
+        'Admissions Open for 2026-27 Batch',
+        'Apply Now',
+        'Master of Business Administration (MBA)',
+        '',
+        new Date().toISOString()
+      );
+    }
+
+    db.prepare("INSERT OR REPLACE INTO cms_settings (key, value) VALUES ('gla_mba_guide_seeded_v1', '1')").run();
+  } catch (err) {
+    console.warn('Error ensuring GLA MBA guide post:', err);
+  }
+};
+
+let bcomRestoredThisBoot = false;
+const ensureBcomUserPostPreservedOnce = () => {
+  try {
+    const flag = db.prepare("SELECT value FROM cms_settings WHERE key = 'gla_bcom_user_post_restored_v1'").get() as unknown as { value: string } | undefined;
+    if (flag?.value === '1') return;
+
+    const targetSlug = 'why-online-bcom-hons-smart-choice-commerce-students';
+    const existing = getBlogBySlugAnyStmt.get(targetSlug) as unknown as BlogRow | undefined;
+    if (existing && (existing.content || '').length < 1500) {
+      const userBcomContent = `**Why Online B.Com (Hons.) Is the Smart Choice for Commerce Students**
+
+Think about these two individuals. One takes three hours a day on buses and trains to get to a packed lecture room. While the other studies are done at home and after completing the class in financial accounting, he or she has the whole afternoon to work on an internship. They both end up with a commerce degree. Who do you think is more likely to get a job right out of college?
+
+This is the true benefit of online [B.Com (Hons).](https://glauniversity.online/program/online-bcom-hons) In this type of program, you get the same quality of knowledge like in the traditional program, but you get your time back. Now let us look at what is making so many students of commerce opt for it.
+
+[LEAD_FORM headline="Get The Free Counseling" subtext="Fill the form and our team will call you back" button="Apply Now"]
+
+**What an Online B.Com. (Hons.) Actually, it is**
+
+B.Com (Hons.) is an online degree program in commerce that takes either three or four years to complete. The online mode includes video lectures, live sessions, e-books, assignments, and online examinations. The word "Hons" indicates that one is required to study more thoroughly and in-depth topics such as accounting, finance, taxation, or business law as compared to a pass degree program.
+
+### **How It Differs from a Regular B.Com**
+
+A pass degree in B.Com has its scope spread out to many topics with less depth. On the other hand, in the honors program, your scope becomes more concentrated. You choose your specialty, do more advanced courses, and even have to write a project/dissertation. It is much like comparing a meal where you have many foods on your plate versus one where you have fewer but mastered dishes.
+
+### **Who Offers It and Who Recognizes It**
+
+Many UGC-eligible universities have online courses, and the degrees offered have equal status as campus-based degrees, provided that the course is duly approved. Please do not pay a single rupee until and unless you see the [UGC DEB](https://deb.ugc.ac.in/) accreditation on the website. Degrees without accreditation are worthless pieces of paper.
+
+## **Flexibility That Fits Real Life**
+
+It is not everyone who can leave his/her entire life for three years. Some students have to earn for their families. Some others need to build up another career apart from education in colleges such as CA, CS, and CMA. Online education follows you wherever you go.
+
+### **Study While You Work or Intern**
+
+With audio recordings of classes, you don’t have to worry about missing a class due to shift work. You can stop, replay, and review the lecture on depreciation methods until you understand it. Try doing this in a crowded classroom!
+
+#### **A Sample Weekly Routine**
+
+Here's one way a working student might plan a week:
+
+- Monday to Thursday: one hour of recorded lectures in the morning, 30 minutes of notes at night
+- Friday: assignments and doubt-clearing sessions
+- Saturday: live class or mock test
+- Sunday: rest, or catch up if you slipped
+
+It isn't a rigid timetable. It's a starting point you can tweak.
+
+## **Cost Benefits You Can Count On**
+
+Money is important, and business majors understand this more than most. Your life revolves around budgeting, so why not use this concept in your college experience?
+
+### **Fees, Commuting, and Hidden Savings**
+
+The tuition fees for the online course are normally cheaper compared to those of the on-campus courses. However, the savings do not end there alone. You save on boarding costs, transport costs, mess costs, and the cost of printed course materials. This makes a huge sum of money after three years. For example, the students who come from small towns like Varanasi do not have to shift cities to pursue an established university program anymore.
+
+## **Skills You Pick Up Along the Way**
+
+A degree is the entry card, while skills keep you in the room. B.Com (Hons.) online course students usually acquire both inadvertently.
+
+### **Technical Skills**
+
+Expect hands-on exposure to tools that employers actually use:
+
+- Tally and accounting software
+- Excel for data analysis and reporting
+- GST filing basics and income tax computation
+- Introductory data analytics and financial modeling
+
+Learning these inside the program means you graduate with something real to show during interviews.
+
+### **Soft Skills**
+
+There is one thing that everyone misses. Learning online will make you accountable for your schedule, communicate through written work, and discipline yourself all by yourself. All these are exactly the kind of skills that are required by today’s workplace. In a way, you are preparing for the workplace while gaining your degree.
+
+## **Career Paths After the Degree**
+
+So what happens once you hold the certificate? Quite a lot, actually.
+
+### **Jobs You Can Apply For**
+
+- Accountant or senior accounts executive
+- Financial analyst
+- Tax consultant
+- Auditor
+- Banking and insurance associate
+- Business development executive
+- Investment research associate
+
+Commerce is one of the most versatile fields out there. Every company, from a corner shop to a multinational, needs people who understand money.
+
+### **Higher Study Options**
+
+The same degree qualifies you for M.Com, MBA, CA, CMA, CFA, and CS as well. Many students go for certification alongside their studies, and with the online mode, the task becomes much easier than what it seems.
+
+## **How to Choose the Right Online Program**
+
+Not all programs are equal. Some are great. Others are just glorified collections of videos with a name at the top. It will pay off to do some research ahead of time.
+
+### **Checklist Before You Enroll**
+
+- Confirm [UGC-DEB](https://deb.ugc.ac.in/) approval and the university's NAAC grade
+- Check whether exams are conducted in a proctored, credible way
+- Look at the faculty profiles and their industry experience
+- Ask about live sessions, doubt support, and placement assistance
+- Read the full fee structure, including exam and admin charges
+- Talk to current students or alumni, not just the admission counselor
+
+If a program avoids answering any of these, treat that as a red flag.
+
+## **Common Worries, Answered Honestly**
+
+**"Will employers take my degree seriously?"** Indeed, provided it is from an accredited university. Employers take into consideration the reputation of the university, your competencies, and performance in interviews.
+
+**"Will I feel isolated?"** It is possible. Get into study groups, participate in live classes, and use discussion boards. Community does not materialize by itself, so go make one.
+
+**"Can I stay motivated without a teacher in the room?"** That all depends on you. Start with small goals for each week, monitor your progress, and reward yourself. Discipline is a skill that requires practice.
+
+[LEAD_FORM headline="Get Free Counseling" subtext="Fill the form and our team will call you back" button="Apply Now"]
+
+## **Conclusion**
+
+An online [B.Com (Hons.)](https://glauniversity.online/program/online-bcom-hons) course provides an unusual combination of being able to achieve depth of knowledge in your field, flexibility in your timetable, and savings in your budget. It will not do any work for you, and it requires discipline. But if you choose the right program, persist in your studies, and make use of the available free time to complete internships or other relevant certifications, then you'll be entering the job market before many of your contemporaries who chose the conventional route. It's sometimes a wise choice, even if not a noisy one.`;
+
+      const userFaqs = [
+        { question: 'What is the duration of an online B.Com (Hons.)?', answer: 'Most programs run for three years, while some universities offer a four-year structure aligned with the new education policy.' },
+        { question: 'Can I do CA or CS along with this degree?', answer: 'Yes, provided the university and program carry UGC-DEB approval. Always check the specific job notification for eligibility details.' },
+        { question: 'What is the eligibility for admission?', answer: 'Generally, you need to pass Class 12 from a recognized board. Some universities prefer commerce or mathematics backgrounds, though many accept all streams.' },
+        { question: 'How are exams conducted in online programs?', answer: 'Most universities hold proctored exams either online or at designated centers. Rules differ, so confirm with your chosen institution.' },
+        { question: 'Will I get placement support?', answer: 'Many universities offer career services, resume workshops, and job portals. The level of support varies, so ask before enrolling.' },
+        { question: 'What is the difference between Hons. and a general B.Com in an online format?', answer: 'The honors track offers deeper specialization, advanced papers, and often a project, while the general course covers a wider but shallower range.' },
+        { question: 'How many hours should I study each week?', answer: "Plan for 10 to 15 hours weekly. That's enough for most students if they stay consistent." },
+      ];
+      const userKeywords = 'Online B.Com Hons, B.Com with CA preparation, GLA Online B.Com fees, Commerce Degree, Distance Education India, UGC-DEB Approved Courses, Career After B.Com, Online Degree Courses';
+      const userFocusKw = 'online B.Com honours, online commerce degree, online B.Com fees, online B.Com eligibility, UGC-DEB a';
+
+      db.prepare(`
+        UPDATE blog_posts SET
+          content = ?, read_time = '7 min read', focus_keyword = ?, keywords = ?,
+          faqs_json = ?, cta_title = 'Get Free Counseling', updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).run(userBcomContent, userFocusKw, userKeywords, JSON.stringify(userFaqs), existing.id);
+      bcomRestoredThisBoot = true;
+    }
+
+    db.prepare("INSERT OR REPLACE INTO cms_settings (key, value) VALUES ('gla_bcom_user_post_restored_v1', '1')").run();
+  } catch (err) {
+    console.warn('Error preserving user BCom post:', err);
+  }
+};
+
 seedInitialBlogsIfNeeded();
+purgeLeakedNonGlaBlogs();
+ensureGlaMbaGuideSeededOnce();
+ensureBcomUserPostPreservedOnce();
 checkpointDb();
 
 // Scheduled post auto-publisher
@@ -1285,14 +1759,21 @@ const fetchLeadsFromSupabase = async (limit: number) => {
   return { leads: rows };
 };
 
-// Centralized Supabase Blog Persistence Helpers (protects blogs across ephemeral container restarts when SUPABASE_SERVICE_ROLE_KEY is set)
-const getSupabaseBlogRestUrl = (): { url: string; serviceKey: string } | null => {
+// Centralized Supabase Multi-Tenant Blog Persistence Helpers (strictly scoped to website_id='gla')
+const SUPABASE_BLOG_WEBSITE_ID = (process.env.SUPABASE_WEBSITE_ID || 'gla').trim() || 'gla';
+
+const getSupabaseBlogRestUrl = (): {
+  url: string;
+  metaStorageUrl: string;
+  serviceKey: string;
+} | null => {
   const cfg = getSupabaseConfig();
   if (!cfg || !cfg.serviceRoleKey) return null;
   try {
     const parsed = new URL(cfg.endpointUrl);
     return {
       url: `${parsed.origin}/rest/v1/blog_posts`,
+      metaStorageUrl: `${parsed.origin}/storage/v1/object/cms-meta/${encodeURIComponent(SUPABASE_BLOG_WEBSITE_ID)}/post-meta.json`,
       serviceKey: cfg.serviceRoleKey,
     };
   } catch {
@@ -1300,68 +1781,140 @@ const getSupabaseBlogRestUrl = (): { url: string; serviceKey: string } | null =>
   }
 };
 
-const syncBlogToSupabase = async (row: BlogRow): Promise<void> => {
-  const sb = getSupabaseBlogRestUrl();
-  if (!sb || !row?.slug) return;
+interface GlaPostMetaEntry {
+  category?: string;
+  author?: string;
+  imageAlt?: string;
+  imageTitle?: string;
+  readTime?: string;
+  date?: string;
+  featured?: boolean;
+  keywords?: string;
+  tagsJson?: string;
+  faqsJson?: string;
+  noIndex?: boolean;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  ctaEnabled?: boolean;
+  ctaTitle?: string;
+  ctaButtonText?: string;
+  ctaCourse?: string;
+  scheduledAt?: string;
+}
 
-  const basePayload = {
-    slug: row.slug,
-    title: row.title,
-    excerpt: row.excerpt || '',
-    content: row.content,
-    category: row.category || 'Course Guide',
-    author: row.author || 'GLA Online Academic Editorial',
-    image: row.image || '/gla_banner_1.webp',
-    image_alt: row.imageAlt || '',
-    read_time: row.readTime || '5 min read',
-    published_date: row.date || formatDisplayDate(),
-    status: row.status || 'published',
-    featured: Boolean(row.featured),
-    seo_title: row.seoTitle || '',
-    seo_description: row.seoDescription || '',
-    focus_keyword: row.focusKeyword || '',
-    keywords: row.keywords || '',
-  };
-
-  const extendedPayload = {
-    ...basePayload,
-    image_title: row.imageTitle || '',
-    tags_json: row.tagsJson || '[]',
-    faqs_json: row.faqsJson || '[]',
-    canonical_url: row.canonicalUrl || '',
-    no_index: Boolean(row.noIndex),
-    og_title: row.ogTitle || '',
-    og_description: row.ogDescription || '',
-    og_image: row.ogImage || '',
-    cta_enabled: row.ctaEnabled === undefined ? true : Boolean(row.ctaEnabled),
-    cta_title: row.ctaTitle || '',
-    cta_button_text: row.ctaButtonText || 'Apply Now',
-    cta_course: row.ctaCourse || '',
-    scheduled_at: row.scheduledAt || '',
-    published_at: row.publishedAt || '',
-  };
-
-  const sendUpsert = async (bodyObj: Record<string, unknown>) =>
-    fetch(`${sb.url}?on_conflict=slug`, {
-      method: 'POST',
-      headers: buildSupabaseHeaders(sb.serviceKey, {
-        Prefer: 'resolution=merge-duplicates,return=minimal',
-      }),
-      body: JSON.stringify(bodyObj),
+const fetchGlaPostMetaMap = async (sb: { metaStorageUrl: string; serviceKey: string }): Promise<Record<string, GlaPostMetaEntry>> => {
+  try {
+    const res = await fetch(sb.metaStorageUrl.replace('/object/cms-meta/', '/object/authenticated/cms-meta/'), {
+      method: 'GET',
+      headers: buildSupabaseHeaders(sb.serviceKey),
       signal: AbortSignal.timeout(5000),
     });
+    if (!res.ok) return {};
+    const parsed = await res.json();
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, GlaPostMetaEntry>)
+      : {};
+  } catch {
+    return {};
+  }
+};
+
+const saveGlaPostMetaMap = async (
+  sb: { metaStorageUrl: string; serviceKey: string },
+  metaMap: Record<string, GlaPostMetaEntry>
+): Promise<void> => {
+  try {
+    await fetch(sb.metaStorageUrl, {
+      method: 'POST',
+      headers: {
+        apikey: sb.serviceKey,
+        ...(sb.serviceKey.startsWith('eyJ') ? { Authorization: `Bearer ${sb.serviceKey}` } : {}),
+        'Content-Type': 'application/json',
+        'x-upsert': 'true',
+      },
+      body: JSON.stringify(metaMap),
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    // Non-fatal: SQLite keeps full metadata locally
+  }
+};
+
+const syncBlogToSupabase = async (row: BlogRow, syncMeta = true): Promise<void> => {
+  const sb = getSupabaseBlogRestUrl();
+  if (!sb || !row?.slug) return;
+  if (LEAKED_NON_GLA_SLUGS.includes(row.slug) || row.slug.toLowerCase().startsWith('shoolini-')) return;
+
+  const payload = {
+    website_id: SUPABASE_BLOG_WEBSITE_ID,
+    title: row.title,
+    slug: row.slug,
+    excerpt: row.excerpt || '',
+    content: row.content,
+    featured_image_url: row.image || '/gla_banner_1.webp',
+    meta_title: row.seoTitle || row.title.slice(0, 65),
+    meta_description: row.seoDescription || row.excerpt || '',
+    focus_keyword: row.focusKeyword || '',
+    canonical_url: row.canonicalUrl || '',
+    status: row.status || 'published',
+    published_at: row.publishedAt || (row.status === 'published' ? new Date().toISOString() : null),
+    updated_at: new Date().toISOString(),
+  };
 
   try {
-    let res = await sendUpsert(extendedPayload);
-    if (!res.ok && res.status === 400) {
-      const errTxt = await res.text();
-      if (errTxt.includes('PGRST204') || errTxt.toLowerCase().includes('column')) {
-        res = await sendUpsert(basePayload);
-      }
+    const checkUrl = `${sb.url}?website_id=eq.${encodeURIComponent(SUPABASE_BLOG_WEBSITE_ID)}&slug=eq.${encodeURIComponent(row.slug)}&select=id&limit=1`;
+    const checkRes = await fetch(checkUrl, {
+      method: 'GET',
+      headers: buildSupabaseHeaders(sb.serviceKey),
+      signal: AbortSignal.timeout(5000),
+    });
+    const existingList = checkRes.ok ? ((await checkRes.json()) as Array<{ id: string }>) : [];
+    const existingRemoteId = Array.isArray(existingList) && existingList[0]?.id ? existingList[0].id : null;
+
+    const writeRes = existingRemoteId
+      ? await fetch(`${sb.url}?id=eq.${encodeURIComponent(existingRemoteId)}&website_id=eq.${encodeURIComponent(SUPABASE_BLOG_WEBSITE_ID)}`, {
+          method: 'PATCH',
+          headers: buildSupabaseHeaders(sb.serviceKey, { Prefer: 'return=minimal' }),
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(5000),
+        })
+      : await fetch(sb.url, {
+          method: 'POST',
+          headers: buildSupabaseHeaders(sb.serviceKey, { Prefer: 'return=minimal' }),
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(5000),
+        });
+
+    if (!writeRes.ok) {
+      const errTxt = await writeRes.text().catch(() => '');
+      console.warn(`[SUPABASE BLOG NOTICE] Sync returned HTTP ${writeRes.status} for "${row.slug}": ${errTxt.slice(0, 180)}`);
     }
-    if (!res.ok) {
-      const errTxt = await res.text().catch(() => '');
-      console.warn(`[SUPABASE BLOG NOTICE] Upsert returned HTTP ${res.status} for "${row.slug}": ${errTxt.slice(0, 180)}`);
+
+    if (syncMeta) {
+      const metaMap = await fetchGlaPostMetaMap(sb);
+      metaMap[row.slug] = {
+        category: row.category,
+        author: row.author,
+        imageAlt: row.imageAlt,
+        imageTitle: row.imageTitle,
+        readTime: row.readTime,
+        date: row.date,
+        featured: Boolean(row.featured),
+        keywords: row.keywords,
+        tagsJson: row.tagsJson,
+        faqsJson: row.faqsJson,
+        noIndex: Boolean(row.noIndex),
+        ogTitle: row.ogTitle,
+        ogDescription: row.ogDescription,
+        ogImage: row.ogImage,
+        ctaEnabled: row.ctaEnabled === undefined ? true : Boolean(row.ctaEnabled),
+        ctaTitle: row.ctaTitle,
+        ctaButtonText: row.ctaButtonText,
+        ctaCourse: row.ctaCourse,
+        scheduledAt: row.scheduledAt,
+      };
+      await saveGlaPostMetaMap(sb, metaMap);
     }
   } catch {
     console.warn(`[SUPABASE BLOG NOTICE] Network timeout syncing "${row.slug}"; retained in local SQLite.`);
@@ -1372,11 +1925,16 @@ const deleteBlogFromSupabase = async (slug: string): Promise<void> => {
   const sb = getSupabaseBlogRestUrl();
   if (!sb || !slug) return;
   try {
-    await fetch(`${sb.url}?slug=eq.${encodeURIComponent(slug)}`, {
+    await fetch(`${sb.url}?website_id=eq.${encodeURIComponent(SUPABASE_BLOG_WEBSITE_ID)}&slug=eq.${encodeURIComponent(slug)}`, {
       method: 'DELETE',
       headers: buildSupabaseHeaders(sb.serviceKey, { Prefer: 'return=minimal' }),
       signal: AbortSignal.timeout(5000),
     });
+    const metaMap = await fetchGlaPostMetaMap(sb);
+    if (metaMap[slug]) {
+      delete metaMap[slug];
+      await saveGlaPostMetaMap(sb, metaMap);
+    }
   } catch {
     // Non-fatal
   }
@@ -1384,73 +1942,153 @@ const deleteBlogFromSupabase = async (slug: string): Promise<void> => {
 
 let blogsHydrationPromise: Promise<void> | null = null;
 const ensureBlogsHydrated = async (): Promise<void> => {
+  purgeLeakedNonGlaBlogs();
   const sb = getSupabaseBlogRestUrl();
   if (!sb) return;
   if (blogsHydrationPromise) return blogsHydrationPromise;
 
   blogsHydrationPromise = (async () => {
     try {
-      const res = await fetch(`${sb.url}?select=*&order=id.asc`, {
-        method: 'GET',
-        headers: buildSupabaseHeaders(sb.serviceKey),
-        signal: AbortSignal.timeout(6000),
-      });
+      const [res, metaMap] = await Promise.all([
+        fetch(`${sb.url}?website_id=eq.${encodeURIComponent(SUPABASE_BLOG_WEBSITE_ID)}&select=*&order=created_at.asc`, {
+          method: 'GET',
+          headers: buildSupabaseHeaders(sb.serviceKey),
+          signal: AbortSignal.timeout(6000),
+        }),
+        fetchGlaPostMetaMap(sb),
+      ]);
       if (!res.ok) return;
       const remoteRows = (await res.json()) as Array<Record<string, unknown>>;
       if (!Array.isArray(remoteRows)) return;
 
-      if (remoteRows.length === 0) {
-        const localRows = listAllBlogsStmt.all() as unknown as BlogRow[];
-        for (const r of localRows) {
-          await syncBlogToSupabase(r);
-        }
-        return;
-      }
-
+      const remoteSlugs = new Set<string>();
       for (const r of remoteRows) {
         const slug = sanitizeBlogSlug(r.slug);
         const title = sanitizeText(r.title, 180);
         const content = sanitizeText(r.content, 45000);
         if (!slug || !title || !content) continue;
+        if (LEAKED_NON_GLA_SLUGS.includes(slug) || slug.toLowerCase().startsWith('shoolini-')) continue;
 
+        remoteSlugs.add(slug);
         const existing = getBlogBySlugAnyStmt.get(slug) as unknown as BlogRow | undefined;
         if (!existing) {
+          const m = metaMap[slug] || {};
+          const image = validateSafeBlogUrl(r.featured_image_url ?? r.image, '/gla_banner_1.webp');
+          const seoTitle = sanitizeText(r.meta_title ?? r.seo_title, 120) || title.slice(0, 65);
+          const seoDesc = sanitizeText(r.meta_description ?? r.seo_description, 240);
           insertBlogStmt.run(
             slug,
             title,
             sanitizeText(r.excerpt, 500),
             content,
-            sanitizeText(r.category || 'Course Guide', 80),
+            sanitizeText(m.category || 'Course Guide', 80),
             null,
-            sanitizeText(r.author || 'GLA Online Academic Editorial', 100),
+            sanitizeText(m.author || 'GLA Online Academic Editorial', 100),
             null,
-            validateSafeBlogUrl(r.image, '/gla_banner_1.webp'),
-            sanitizeText(r.image_alt ?? r.imageAlt, 200) || title,
-            sanitizeText(r.image_title ?? r.imageTitle, 180) || title,
-            sanitizeText(r.read_time ?? r.readTime, 40) || estimateServerReadTime(content),
-            sanitizeText(r.published_date ?? r.date, 40) || formatDisplayDate(),
+            image,
+            sanitizeText(m.imageAlt, 200) || title,
+            sanitizeText(m.imageTitle, 180) || title,
+            sanitizeText(m.readTime, 40) || estimateServerReadTime(content),
+            sanitizeText(m.date, 40) || formatDisplayDate(),
             ALLOWED_BLOG_STATUSES.has(String(r.status || '').toLowerCase()) ? String(r.status).toLowerCase() : 'published',
-            r.featured ? 1 : 0,
-            sanitizeText(r.seo_title ?? r.seoTitle, 120) || title.slice(0, 65),
-            sanitizeText(r.seo_description ?? r.seoDescription, 240),
+            m.featured ? 1 : 0,
+            seoTitle,
+            seoDesc,
             sanitizeText(r.focus_keyword ?? r.focusKeyword, 100),
-            sanitizeText(r.keywords, 300),
-            typeof r.tags_json === 'string' ? r.tags_json : '[]',
-            typeof r.faqs_json === 'string' ? r.faqs_json : '[]',
+            sanitizeText(m.keywords, 300),
+            typeof m.tagsJson === 'string' ? m.tagsJson : '[]',
+            typeof m.faqsJson === 'string' ? m.faqsJson : '[]',
             validateSafeBlogUrl(r.canonical_url ?? r.canonicalUrl, ''),
-            r.no_index || r.noIndex ? 1 : 0,
-            sanitizeText(r.og_title ?? r.ogTitle, 120),
-            sanitizeText(r.og_description ?? r.ogDescription, 240),
-            validateSafeBlogUrl(r.og_image ?? r.ogImage, '/gla_banner_1.webp'),
-            r.cta_enabled === false || r.cta_enabled === 0 ? 0 : 1,
-            sanitizeText(r.cta_title ?? r.ctaTitle, 160) || 'Admissions Open for 2026-27 Batch',
-            sanitizeText(r.cta_button_text ?? r.ctaButtonText, 60) || 'Apply Now',
-            sanitizeText(r.cta_course ?? r.ctaCourse, 120),
-            sanitizeText(r.scheduled_at ?? r.scheduledAt, 50),
+            m.noIndex ? 1 : 0,
+            sanitizeText(m.ogTitle, 120) || seoTitle,
+            sanitizeText(m.ogDescription, 240) || seoDesc,
+            validateSafeBlogUrl(m.ogImage, image),
+            m.ctaEnabled === false ? 0 : 1,
+            sanitizeText(m.ctaTitle, 160) || 'Admissions Open for 2026-27 Batch',
+            sanitizeText(m.ctaButtonText, 60) || 'Apply Now',
+            sanitizeText(m.ctaCourse, 120),
+            sanitizeText(m.scheduledAt, 50),
             sanitizeText(r.published_at ?? r.publishedAt, 60)
+          );
+        } else if (didFreshBlogSeed && !(bcomRestoredThisBoot && slug === 'why-online-bcom-hons-smart-choice-commerce-students')) {
+          // On cold boot of a fresh container, prefer saved Supabase edits over seed defaults
+          const m = metaMap[slug] || {};
+          const image = validateSafeBlogUrl(r.featured_image_url ?? r.image, existing.image);
+          const seoTitle = sanitizeText(r.meta_title ?? r.seo_title, 120) || existing.seoTitle;
+          const seoDesc = sanitizeText(r.meta_description ?? r.seo_description, 240) || existing.seoDescription;
+          updateBlogStmt.run(
+            slug,
+            title,
+            sanitizeText(r.excerpt, 500) || existing.excerpt,
+            content,
+            sanitizeText(m.category || existing.category, 80),
+            existing.categoryId,
+            sanitizeText(m.author || existing.author, 100),
+            existing.authorId,
+            image,
+            sanitizeText(m.imageAlt, 200) || existing.imageAlt,
+            sanitizeText(m.imageTitle, 180) || existing.imageTitle,
+            sanitizeText(m.readTime, 40) || estimateServerReadTime(content),
+            sanitizeText(m.date, 40) || existing.date,
+            ALLOWED_BLOG_STATUSES.has(String(r.status || '').toLowerCase()) ? String(r.status).toLowerCase() : existing.status,
+            m.featured !== undefined ? (m.featured ? 1 : 0) : existing.featured,
+            seoTitle,
+            seoDesc,
+            sanitizeText(r.focus_keyword ?? r.focusKeyword, 100) || existing.focusKeyword,
+            sanitizeText(m.keywords, 300) || existing.keywords,
+            typeof m.tagsJson === 'string' ? m.tagsJson : existing.tagsJson,
+            typeof m.faqsJson === 'string' ? m.faqsJson : existing.faqsJson,
+            validateSafeBlogUrl(r.canonical_url ?? r.canonicalUrl, existing.canonicalUrl),
+            m.noIndex !== undefined ? (m.noIndex ? 1 : 0) : existing.noIndex,
+            sanitizeText(m.ogTitle, 120) || seoTitle,
+            sanitizeText(m.ogDescription, 240) || seoDesc,
+            validateSafeBlogUrl(m.ogImage, image),
+            m.ctaEnabled !== undefined ? (m.ctaEnabled ? 1 : 0) : existing.ctaEnabled,
+            sanitizeText(m.ctaTitle, 160) || existing.ctaTitle,
+            sanitizeText(m.ctaButtonText, 60) || existing.ctaButtonText,
+            sanitizeText(m.ctaCourse, 120) || existing.ctaCourse,
+            sanitizeText(m.scheduledAt, 50) || existing.scheduledAt,
+            sanitizeText(r.published_at ?? r.publishedAt, 60) || existing.publishedAt,
+            existing.id
           );
         }
       }
+
+      // Back up any GLA SQLite rows that haven't been synced to Supabase website_id='gla' yet (or push restored BCom post)
+      const localRows = listAllBlogsStmt.all() as unknown as BlogRow[];
+      let syncedAnyMeta = false;
+      for (const localRow of localRows) {
+        if (!remoteSlugs.has(localRow.slug) || (bcomRestoredThisBoot && localRow.slug === 'why-online-bcom-hons-smart-choice-commerce-students')) {
+          await syncBlogToSupabase(localRow, false);
+          metaMap[localRow.slug] = {
+            category: localRow.category,
+            author: localRow.author,
+            imageAlt: localRow.imageAlt,
+            imageTitle: localRow.imageTitle,
+            readTime: localRow.readTime,
+            date: localRow.date,
+            featured: Boolean(localRow.featured),
+            keywords: localRow.keywords,
+            tagsJson: localRow.tagsJson,
+            faqsJson: localRow.faqsJson,
+            noIndex: Boolean(localRow.noIndex),
+            ogTitle: localRow.ogTitle,
+            ogDescription: localRow.ogDescription,
+            ogImage: localRow.ogImage,
+            ctaEnabled: localRow.ctaEnabled === undefined ? true : Boolean(localRow.ctaEnabled),
+            ctaTitle: localRow.ctaTitle,
+            ctaButtonText: localRow.ctaButtonText,
+            ctaCourse: localRow.ctaCourse,
+            scheduledAt: localRow.scheduledAt,
+          };
+          syncedAnyMeta = true;
+        }
+      }
+      if (syncedAnyMeta) {
+        await saveGlaPostMetaMap(sb, metaMap);
+      }
+
+      purgeLeakedNonGlaBlogs();
       checkpointDb();
     } catch {
       // Fail-soft: allow local SQLite to serve without blocking startup

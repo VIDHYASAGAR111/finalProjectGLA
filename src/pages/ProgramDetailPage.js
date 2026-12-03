@@ -359,15 +359,15 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
           bgGradient: 'linear-gradient(135deg, #0d5b2d 0%, #166a35 100%)',
           mobileBg: '#116131',
           leftCrop: 0,
-          visibleFraction: 0.80,
+          visibleFraction: 0.79,
         };
       case 'online-mba':
         return {
           image: '/courses/online-mba-hero-girl.webp',
           bgGradient: 'linear-gradient(135deg, #165930 0%, #1d6b38 100%)',
           mobileBg: '#196134',
-          leftCrop: 0.05,
-          visibleFraction: 0.74,
+          leftCrop: 0.075,
+          visibleFraction: 0.70,
         };
       case 'online-mca':
         return {
@@ -375,7 +375,7 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
           bgGradient: 'linear-gradient(135deg, #0f2947 0%, #173a5e 100%)',
           mobileBg: '#133253',
           leftCrop: 0,
-          visibleFraction: 0.78,
+          visibleFraction: 0.77,
         };
       case 'online-bba':
         return {
@@ -383,7 +383,7 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
           bgGradient: 'linear-gradient(135deg, #2b545a 0%, #376268 100%)',
           mobileBg: '#315b61',
           leftCrop: 0,
-          visibleFraction: 0.80,
+          visibleFraction: 0.785,
         };
       case 'online-bca':
         return {
@@ -391,7 +391,7 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
           bgGradient: 'linear-gradient(135deg, #4b7063 0%, #5a7f71 100%)',
           mobileBg: '#527769',
           leftCrop: 0,
-          visibleFraction: 0.78,
+          visibleFraction: 0.755,
         };
       default:
         if (slug && slug.includes('bcom')) {
@@ -400,15 +400,15 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
             bgGradient: 'linear-gradient(135deg, #0d5b2d 0%, #166a35 100%)',
             mobileBg: '#116131',
             leftCrop: 0,
-            visibleFraction: 0.80,
+            visibleFraction: 0.79,
           };
         }
         return {
           image: program?.bannerImage || '/courses/online-mba-hero-girl.webp',
           bgGradient: 'linear-gradient(135deg, #165930 0%, #1d6b38 100%)',
           mobileBg: '#196134',
-          leftCrop: 0.05,
-          visibleFraction: 0.74,
+          leftCrop: 0.075,
+          visibleFraction: 0.70,
         };
     }
   };
@@ -440,7 +440,7 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
           </button>
         </div>
       ) : (
-        <form onSubmit={handleFormSubmit} className="space-y-1.5 sm:space-y-2">
+        <form onSubmit={handleFormSubmit} className="space-y-2">
           <input
             type="text"
             name="website"
@@ -465,7 +465,7 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
               placeholder="Name"
               value={formState.name}
               onChange={(e) => handleInputChange('name', e.target.value)}
-              className="w-full h-[33px] xl:h-[35px] bg-white text-gray-900 placeholder-gray-500 rounded-md px-3 text-xs xl:text-[13px] border border-gray-300 outline-none focus:ring-1 focus:ring-[#186434] shadow-2xs"
+              className="w-full h-[35px] xl:h-[37px] bg-white text-gray-900 placeholder-gray-500 rounded-md px-3 text-xs xl:text-[13px] border border-gray-300 outline-none focus:ring-1 focus:ring-[#186434] shadow-2xs"
             />
           </div>
 
@@ -478,7 +478,7 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
               placeholder="Email Address"
               value={formState.email}
               onChange={(e) => handleInputChange('email', e.target.value)}
-              className="w-full h-[33px] xl:h-[35px] bg-white text-gray-900 placeholder-gray-500 rounded-md px-3 text-xs xl:text-[13px] border border-gray-300 outline-none focus:ring-1 focus:ring-[#186434] shadow-2xs"
+              className="w-full h-[35px] xl:h-[37px] bg-white text-gray-900 placeholder-gray-500 rounded-md px-3 text-xs xl:text-[13px] border border-gray-300 outline-none focus:ring-1 focus:ring-[#186434] shadow-2xs"
             />
           </div>
 
@@ -493,7 +493,7 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
               placeholder="Mobile Number"
               value={formState.mobile}
               onChange={(e) => handleInputChange('mobile', e.target.value)}
-              className="w-full h-[33px] xl:h-[35px] bg-white text-gray-900 placeholder-gray-500 rounded-md px-3 text-xs xl:text-[13px] border border-gray-300 outline-none focus:ring-1 focus:ring-[#186434] shadow-2xs"
+              className="w-full h-[35px] xl:h-[37px] bg-white text-gray-900 placeholder-gray-500 rounded-md px-3 text-xs xl:text-[13px] border border-gray-300 outline-none focus:ring-1 focus:ring-[#186434] shadow-2xs"
             />
           </div>
 
@@ -505,7 +505,7 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
               placeholder="Alternate Mobile No"
               value={formState.altMobile}
               onChange={(e) => handleInputChange('altMobile', e.target.value)}
-              className="w-full h-[33px] xl:h-[35px] bg-white text-gray-900 placeholder-gray-500 rounded-md px-3 text-xs xl:text-[13px] border border-gray-300 outline-none focus:ring-1 focus:ring-[#186434] shadow-2xs"
+              className="w-full h-[35px] xl:h-[37px] bg-white text-gray-900 placeholder-gray-500 rounded-md px-3 text-xs xl:text-[13px] border border-gray-300 outline-none focus:ring-1 focus:ring-[#186434] shadow-2xs"
             />
           </div>
 
@@ -516,7 +516,7 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
               aria-label="Select State"
               value={formState.state}
               onChange={(e) => handleInputChange('state', e.target.value)}
-              className="w-full h-[33px] xl:h-[35px] bg-white text-gray-700 rounded-md px-2.5 text-xs xl:text-[13px] border border-gray-300 outline-none focus:ring-1 focus:ring-[#186434] shadow-2xs cursor-pointer"
+              className="w-full h-[35px] xl:h-[37px] bg-white text-gray-700 rounded-md px-2.5 text-xs xl:text-[13px] border border-gray-300 outline-none focus:ring-1 focus:ring-[#186434] shadow-2xs cursor-pointer"
             >
               <option value="">Select State</option>
               {indianStates.map((st) => (
@@ -534,7 +534,7 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
               aria-label="Select City"
               value={formState.city}
               onChange={(e) => handleInputChange('city', e.target.value)}
-              className="w-full h-[33px] xl:h-[35px] bg-white text-gray-700 rounded-md px-2.5 text-xs xl:text-[13px] border border-gray-300 outline-none focus:ring-1 focus:ring-[#186434] shadow-2xs cursor-pointer"
+              className="w-full h-[35px] xl:h-[37px] bg-white text-gray-700 rounded-md px-2.5 text-xs xl:text-[13px] border border-gray-300 outline-none focus:ring-1 focus:ring-[#186434] shadow-2xs cursor-pointer"
             >
               <option value="">Select City</option>
               {currentCities.map((ct) => (
@@ -552,7 +552,7 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
               readOnly
               aria-label="Selected Program"
               value={program.shortName || 'MBA'}
-              className="w-full h-[33px] xl:h-[35px] bg-[#e6ede7] text-gray-800 font-semibold rounded-md px-3 text-xs xl:text-[13px] border border-gray-300 outline-none cursor-not-allowed shadow-2xs"
+              className="w-full h-[35px] xl:h-[37px] bg-[#e6ede7] text-gray-800 font-semibold rounded-md px-3 text-xs xl:text-[13px] border border-gray-300 outline-none cursor-not-allowed shadow-2xs"
             />
           </div>
 
@@ -574,7 +574,7 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-[36px] xl:h-[38px] bg-[#407a44] hover:bg-[#346738] disabled:opacity-75 active:scale-[0.99] text-white font-bold rounded-md text-xs xl:text-[13.5px] tracking-wide transition-all duration-200 shadow-sm cursor-pointer flex items-center justify-center gap-2"
+              className="w-full h-[38px] xl:h-[40px] bg-[#407a44] hover:bg-[#346738] disabled:opacity-75 active:scale-[0.99] text-white font-bold rounded-md text-xs xl:text-[13.5px] tracking-wide transition-all duration-200 shadow-sm cursor-pointer flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
                 <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -596,7 +596,7 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
         style={{ background: heroConfig.bgGradient }}
         className="relative text-white w-full overflow-hidden"
       >
-        <div className="relative w-full max-w-[1536px] mx-auto hero-banner-container program-hero-container min-h-0 min-[1025px]:min-h-[430px] xl:min-h-[515px] 2xl:min-h-[570px] flex items-center justify-end overflow-hidden">
+        <div className="relative w-full max-w-[1536px] mx-auto hero-banner-container program-hero-container flex items-center justify-end overflow-hidden">
           {/* Official High-Resolution Banner Graphic framed cleanly to the left of the Apply Form on desktop */}
           <div
             className="program-hero-stage"
@@ -619,7 +619,7 @@ export default function ProgramDetailPage({ programSlug, onNavigate, onOpenApply
           </div>
 
           {/* Inquiry Form (Desktop right column inside reserved non-overlapping zone, clear of floating Apply Now tab) */}
-          <div className="hero-desktop-form relative z-20 ml-auto mr-10 xl:mr-12 my-4 xl:my-6 w-[295px] xl:w-[320px] shrink-0">
+          <div className="hero-desktop-form relative z-20 ml-auto mr-8 xl:mr-10 my-5 xl:my-6 w-[288px] xl:w-[308px] shrink-0">
             {renderInquiryForm()}
           </div>
         </div>

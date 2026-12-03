@@ -1441,20 +1441,24 @@ html {
   }
 
   #program-hero-banner {
-    --program-form-reserve: 356px;
+    --program-form-reserve: 340px;
   }
 
   @media (min-width: 1280px) {
     #program-hero-banner {
-      --program-form-reserve: 392px;
+      --program-form-reserve: 362px;
     }
+  }
+
+  #program-hero-banner .program-hero-container {
+    min-height: clamp(460px, 38vw, 585px);
   }
 
   #program-hero-banner .program-hero-stage {
     position: absolute;
     left: 0;
     bottom: 0;
-    width: calc((100% - var(--program-form-reserve)) / var(--visible-fraction, 0.79));
+    width: calc((100% - var(--program-form-reserve)) / var(--visible-fraction, 0.78));
     height: auto;
     aspect-ratio: 2400 / 923;
     transform: translateX(calc(-1 * var(--left-crop, 0) * 100%));
@@ -1468,8 +1472,8 @@ html {
     height: 100%;
     object-fit: contain;
     object-position: left bottom;
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 100%);
-    mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 4%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 4%, #000 100%);
   }
 
   #program-hero-banner .hero-desktop-form {
