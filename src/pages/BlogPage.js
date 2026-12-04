@@ -283,9 +283,21 @@ export default function BlogPage({ onNavigate, categorySlug = '' }) {
                         className="block relative h-48 w-full overflow-hidden bg-gray-200"
                       >
                         <img
-                          src={post.image}
+                          src={post.image || post.ogImage || '/gla_banner_1.webp'}
                           alt={post.imageAlt || post.title}
                           title={post.imageTitle || post.title}
+                          onError={(e) => {
+                            const imgEl = e.currentTarget;
+                            if (imgEl.dataset.fbStep === '2') return;
+                            const ogSrc = post.ogImage && post.ogImage !== imgEl.src ? post.ogImage : '';
+                            if (!imgEl.dataset.fbStep && ogSrc && !/^\/api\/media\//.test(ogSrc)) {
+                              imgEl.dataset.fbStep = '1';
+                              imgEl.src = ogSrc;
+                            } else {
+                              imgEl.dataset.fbStep = '2';
+                              imgEl.src = '/gla_banner_1.webp';
+                            }
+                          }}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                           loading="lazy"
                         />

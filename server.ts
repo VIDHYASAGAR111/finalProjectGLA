@@ -229,6 +229,7 @@ safeAlter("ALTER TABLE blog_posts ADD COLUMN image_title TEXT NOT NULL DEFAULT '
 safeAlter("ALTER TABLE blog_posts ADD COLUMN scheduled_at TEXT NOT NULL DEFAULT ''");
 safeAlter("ALTER TABLE blog_posts ADD COLUMN published_at TEXT NOT NULL DEFAULT ''");
 safeAlter("ALTER TABLE blog_posts ADD COLUMN views_count INTEGER NOT NULL DEFAULT 0");
+safeAlter("ALTER TABLE cms_media ADD COLUMN public_url TEXT NOT NULL DEFAULT ''");
 
 // Sanitization, escaping, and validation helpers
 const CONTROL_CHARS_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g;
@@ -260,7 +261,7 @@ const sanitizeBlogSlug = (val: unknown): string => {
 };
 
 const validateSafeBlogUrl = (rawVal: unknown, fallback = ''): string => {
-  const str = sanitizeText(rawVal, 500);
+  const str = sanitizeText(rawVal, 1000);
   if (!str) return fallback;
   if (str.startsWith('/') && !str.startsWith('//')) return str;
   try {
@@ -2010,55 +2011,90 @@ const ensureBlogsHydrated = async (): Promise<void> => {
             sanitizeText(m.scheduledAt, 50),
             sanitizeText(r.published_at ?? r.publishedAt, 60)
           );
-        } else if (didFreshBlogSeed && !(bcomRestoredThisBoot && slug === 'why-online-bcom-hons-smart-choice-commerce-students')) {
-          // On cold boot of a fresh container, prefer saved Supabase edits over seed defaults
-          const m = metaMap[slug] || {};
-          const image = validateSafeBlogUrl(r.featured_image_url ?? r.image, existing.image);
-          const seoTitle = sanitizeText(r.meta_title ?? r.seo_title, 120) || existing.seoTitle;
-          const seoDesc = sanitizeText(r.meta_description ?? r.seo_description, 240) || existing.seoDescription;
-          updateBlogStmt.run(
-            slug,
-            title,
-            sanitizeText(r.excerpt, 500) || existing.excerpt,
-            content,
-            sanitizeText(m.category || existing.category, 80),
-            existing.categoryId,
-            sanitizeText(m.author || existing.author, 100),
-            existing.authorId,
-            image,
-            sanitizeText(m.imageAlt, 200) || existing.imageAlt,
-            sanitizeText(m.imageTitle, 180) || existing.imageTitle,
-            sanitizeText(m.readTime, 40) || estimateServerReadTime(content),
-            sanitizeText(m.date, 40) || existing.date,
-            ALLOWED_BLOG_STATUSES.has(String(r.status || '').toLowerCase()) ? String(r.status).toLowerCase() : existing.status,
-            m.featured !== undefined ? (m.featured ? 1 : 0) : existing.featured,
-            seoTitle,
-            seoDesc,
-            sanitizeText(r.focus_keyword ?? r.focusKeyword, 100) || existing.focusKeyword,
-            sanitizeText(m.keywords, 300) || existing.keywords,
-            typeof m.tagsJson === 'string' ? m.tagsJson : existing.tagsJson,
-            typeof m.faqsJson === 'string' ? m.faqsJson : existing.faqsJson,
-            validateSafeBlogUrl(r.canonical_url ?? r.canonicalUrl, existing.canonicalUrl),
-            m.noIndex !== undefined ? (m.noIndex ? 1 : 0) : existing.noIndex,
-            sanitizeText(m.ogTitle, 120) || seoTitle,
-            sanitizeText(m.ogDescription, 240) || seoDesc,
-            validateSafeBlogUrl(m.ogImage, image),
-            m.ctaEnabled !== undefined ? (m.ctaEnabled ? 1 : 0) : existing.ctaEnabled,
-            sanitizeText(m.ctaTitle, 160) || existing.ctaTitle,
-            sanitizeText(m.ctaButtonText, 60) || existing.ctaButtonText,
-            sanitizeText(m.ctaCourse, 120) || existing.ctaCourse,
-            sanitizeText(m.scheduledAt, 50) || existing.scheduledAt,
-            sanitizeText(r.published_at ?? r.publishedAt, 60) || existing.publishedAt,
-            existing.id
-          );
+        } else {
+          // If local image points to an ephemeral /api/media/ URL while Supabase has a non-ephemeral URL, sync it
+          const remoteImg = validateSafeBlogUrl(r.featured_image_url ?? r.image, '');
+          if (
+            (didFreshBlogSeed && !(bcomRestoredThisBoot && slug === 'why-online-bcom-hons-smart-choice-commerce-students'))
+          ) {
+            // On cold boot of a fresh container, prefer saved Supabase edits over seed defaults
+            const m = metaMap[slug] || {};
+            const image = validateSafeBlogUrl(r.featured_image_url ?? r.image, existing.image);
+            const seoTitle = sanitizeText(r.meta_title ?? r.seo_title, 120) || existing.seoTitle;
+            const seoDesc = sanitizeText(r.meta_description ?? r.seo_description, 240) || existing.seoDescription;
+            updateBlogStmt.run(
+              slug,
+              title,
+              sanitizeText(r.excerpt, 500) || existing.excerpt,
+              content,
+              sanitizeText(m.category || existing.category, 80),
+              existing.categoryId,
+              sanitizeText(m.author || existing.author, 100),
+              existing.authorId,
+              image,
+              sanitizeText(m.imageAlt, 200) || existing.imageAlt,
+              sanitizeText(m.imageTitle, 180) || existing.imageTitle,
+              sanitizeText(m.readTime, 40) || estimateServerReadTime(content),
+              sanitizeText(m.date, 40) || existing.date,
+              ALLOWED_BLOG_STATUSES.has(String(r.status || '').toLowerCase()) ? String(r.status).toLowerCase() : existing.status,
+              m.featured !== undefined ? (m.featured ? 1 : 0) : existing.featured,
+              seoTitle,
+              seoDesc,
+              sanitizeText(r.focus_keyword ?? r.focusKeyword, 100) || existing.focusKeyword,
+              sanitizeText(m.keywords, 300) || existing.keywords,
+              typeof m.tagsJson === 'string' ? m.tagsJson : existing.tagsJson,
+              typeof m.faqsJson === 'string' ? m.faqsJson : existing.faqsJson,
+              validateSafeBlogUrl(r.canonical_url ?? r.canonicalUrl, existing.canonicalUrl),
+              m.noIndex !== undefined ? (m.noIndex ? 1 : 0) : existing.noIndex,
+              sanitizeText(m.ogTitle, 120) || seoTitle,
+              sanitizeText(m.ogDescription, 240) || seoDesc,
+              validateSafeBlogUrl(m.ogImage, image),
+              m.ctaEnabled !== undefined ? (m.ctaEnabled ? 1 : 0) : existing.ctaEnabled,
+              sanitizeText(m.ctaTitle, 160) || existing.ctaTitle,
+              sanitizeText(m.ctaButtonText, 60) || existing.ctaButtonText,
+              sanitizeText(m.ctaCourse, 120) || existing.ctaCourse,
+              sanitizeText(m.scheduledAt, 50) || existing.scheduledAt,
+              sanitizeText(r.published_at ?? r.publishedAt, 60) || existing.publishedAt,
+              existing.id
+            );
+          } else if (
+            /^\/api\/media\/\d+\/file$/i.test(existing.image || '') &&
+            remoteImg &&
+            !/^\/api\/media\/\d+\/file$/i.test(remoteImg)
+          ) {
+            db.prepare('UPDATE blog_posts SET image = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(remoteImg, existing.id);
+          }
         }
       }
 
       // Back up any GLA SQLite rows that haven't been synced to Supabase website_id='gla' yet (or push restored BCom post)
       const localRows = listAllBlogsStmt.all() as unknown as BlogRow[];
+      const cloudMedia = await fetchGlaMediaMetaList();
+      const cloudMediaByLegacy = new Set(
+        cloudMedia.map((m) => m.legacyPath).filter((x): x is string => Boolean(x))
+      );
+      const localMediaIds = new Set(
+        (db.prepare('SELECT id FROM cms_media').all() as unknown as Array<{ id: number }>).map((x) => `/api/media/${x.id}/file`)
+      );
+
       let syncedAnyMeta = false;
       for (const localRow of localRows) {
-        if (!remoteSlugs.has(localRow.slug) || (bcomRestoredThisBoot && localRow.slug === 'why-online-bcom-hons-smart-choice-commerce-students')) {
+        // Heal any orphaned ephemeral /api/media/:id/file references that no longer exist in SQLite or Supabase Storage
+        if (
+          /^\/api\/media\/\d+\/file$/i.test(localRow.image || '') &&
+          !localMediaIds.has(localRow.image) &&
+          !cloudMediaByLegacy.has(localRow.image)
+        ) {
+          const safeOg = validateSafeBlogUrl(localRow.ogImage, '');
+          const healedImage =
+            safeOg && !/^\/api\/media\/\d+\/file$/i.test(safeOg) ? safeOg : '/gla_banner_1.webp';
+          db.prepare('UPDATE blog_posts SET image = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(
+            healedImage,
+            localRow.id
+          );
+          localRow.image = healedImage;
+          await syncBlogToSupabase(localRow, false);
+        } else if (!remoteSlugs.has(localRow.slug) || (bcomRestoredThisBoot && localRow.slug === 'why-online-bcom-hons-smart-choice-commerce-students')) {
           await syncBlogToSupabase(localRow, false);
           metaMap[localRow.slug] = {
             category: localRow.category,
@@ -3848,8 +3884,139 @@ app.delete('/api/authors/:id', adminCmsRateLimiter, requireAdminAuth, (req: Requ
   return res.json({ success: true });
 });
 
-// Media Library Endpoints (Persistent SQLite Storage + Binary Magic-Byte Image Validation <= 2MB)
+// Media Library Endpoints (Permanent Supabase Storage + SQLite Cache + Binary Magic-Byte Validation <= 2MB)
 const ALLOWED_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+
+interface CloudMediaEntry {
+  id: string;
+  localId?: number;
+  legacyPath?: string;
+  fileName: string;
+  storagePath: string;
+  url: string;
+  altText: string;
+  titleText: string;
+  caption: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+const getSupabaseMediaStorageConfig = (): {
+  origin: string;
+  bucket: string;
+  websitePrefix: string;
+  mediaMetaUrl: string;
+  serviceKey: string;
+} | null => {
+  const cfg = getSupabaseConfig();
+  if (!cfg || !cfg.serviceRoleKey) return null;
+  try {
+    const parsed = new URL(cfg.endpointUrl);
+    const prefix = encodeURIComponent(SUPABASE_BLOG_WEBSITE_ID);
+    return {
+      origin: parsed.origin,
+      bucket: 'blog-images',
+      websitePrefix: SUPABASE_BLOG_WEBSITE_ID,
+      mediaMetaUrl: `${parsed.origin}/storage/v1/object/cms-meta/${prefix}/media.json`,
+      serviceKey: cfg.serviceRoleKey,
+    };
+  } catch {
+    return null;
+  }
+};
+
+const fetchGlaMediaMetaList = async (): Promise<CloudMediaEntry[]> => {
+  const sm = getSupabaseMediaStorageConfig();
+  if (!sm) return [];
+  try {
+    const res = await fetch(sm.mediaMetaUrl.replace('/object/cms-meta/', '/object/authenticated/cms-meta/'), {
+      method: 'GET',
+      headers: buildSupabaseHeaders(sm.serviceKey),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return [];
+    const parsed = await res.json();
+    return Array.isArray(parsed) ? (parsed as CloudMediaEntry[]) : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveGlaMediaMetaList = async (items: CloudMediaEntry[]): Promise<void> => {
+  const sm = getSupabaseMediaStorageConfig();
+  if (!sm) return;
+  try {
+    await fetch(sm.mediaMetaUrl, {
+      method: 'POST',
+      headers: {
+        apikey: sm.serviceKey,
+        ...(sm.serviceKey.startsWith('eyJ') ? { Authorization: `Bearer ${sm.serviceKey}` } : {}),
+        'Content-Type': 'application/json',
+        'x-upsert': 'true',
+      },
+      body: JSON.stringify(items),
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    // Non-fatal: SQLite keeps local cache
+  }
+};
+
+const uploadImageToSupabaseStorage = async (
+  imgBuf: Buffer,
+  mimeType: string,
+  safeFilename: string
+): Promise<{ url: string; storagePath: string; storedFileName: string } | null> => {
+  const sm = getSupabaseMediaStorageConfig();
+  if (!sm) return null;
+  try {
+    const ext = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : mimeType === 'image/gif' ? 'gif' : 'jpg';
+    const baseName = safeFilename.replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 90) || `upload.${ext}`;
+    const storedFileName = `${Date.now()}-${baseName}`;
+    const storagePath = `${sm.websitePrefix}/${storedFileName}`;
+    const uploadUrl = `${sm.origin}/storage/v1/object/${sm.bucket}/${storagePath}`;
+    const res = await fetch(uploadUrl, {
+      method: 'POST',
+      headers: {
+        apikey: sm.serviceKey,
+        ...(sm.serviceKey.startsWith('eyJ') ? { Authorization: `Bearer ${sm.serviceKey}` } : {}),
+        'Content-Type': mimeType,
+        'Cache-Control': 'public, max-age=31536000',
+        'x-upsert': 'true',
+      },
+      body: new Uint8Array(imgBuf),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => '');
+      console.warn(`[SUPABASE MEDIA NOTICE] Storage upload HTTP ${res.status}: ${errTxt.slice(0, 180)}`);
+      return null;
+    }
+    const publicUrl = `${sm.origin}/storage/v1/object/public/${sm.bucket}/${storagePath}`;
+    return { url: publicUrl, storagePath, storedFileName };
+  } catch (err) {
+    console.warn('[SUPABASE MEDIA NOTICE] Storage upload failed:', err);
+    return null;
+  }
+};
+
+const deleteImageFromSupabaseStorage = async (storagePath: string): Promise<void> => {
+  const sm = getSupabaseMediaStorageConfig();
+  if (!sm || !storagePath.startsWith(`${sm.websitePrefix}/`)) return;
+  try {
+    await fetch(`${sm.origin}/storage/v1/object/${sm.bucket}/${storagePath}`, {
+      method: 'DELETE',
+      headers: {
+        apikey: sm.serviceKey,
+        ...(sm.serviceKey.startsWith('eyJ') ? { Authorization: `Bearer ${sm.serviceKey}` } : {}),
+      },
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    // Non-fatal
+  }
+};
 
 const detectImageMimeFromBuffer = (buf: Buffer): string | null => {
   if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 && buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a) {
@@ -3867,43 +4034,94 @@ const detectImageMimeFromBuffer = (buf: Buffer): string | null => {
   return null;
 };
 
-app.get('/api/media', adminCmsRateLimiter, requireAdminAuth, (_req: Request, res: Response) => {
-  const items = db
+app.get('/api/media', adminCmsRateLimiter, requireAdminAuth, async (_req: Request, res: Response) => {
+  const localRows = db
     .prepare(
-      'SELECT id, filename, mime_type AS mimeType, size_bytes AS sizeBytes, alt_text AS altText, title_text AS titleText, caption, created_at AS createdAt FROM cms_media ORDER BY id DESC LIMIT 100'
+      'SELECT id, filename, mime_type AS mimeType, size_bytes AS sizeBytes, public_url AS publicUrl, alt_text AS altText, title_text AS titleText, caption, created_at AS createdAt FROM cms_media ORDER BY id DESC LIMIT 100'
     )
-    .all()
-    .map((m) => {
-      const row = m as Record<string, unknown>;
-      return { ...row, url: `/api/media/${row.id}/file` };
+    .all() as unknown as Array<Record<string, unknown>>;
+
+  const cloudItems = await fetchGlaMediaMetaList();
+  const seenUrls = new Set<string>();
+  const merged: Array<Record<string, unknown>> = [];
+
+  for (const cm of cloudItems) {
+    if (!cm?.url || seenUrls.has(cm.url)) continue;
+    seenUrls.add(cm.url);
+    merged.push({
+      id: cm.id,
+      localId: cm.localId,
+      filename: cm.fileName,
+      mimeType: cm.mimeType,
+      sizeBytes: cm.sizeBytes,
+      altText: cm.altText,
+      titleText: cm.titleText,
+      caption: cm.caption,
+      createdAt: cm.createdAt,
+      url: cm.url,
     });
-  return res.json({ success: true, media: items });
+  }
+
+  for (const row of localRows) {
+    const rowUrl = typeof row.publicUrl === 'string' && row.publicUrl.startsWith('https://')
+      ? row.publicUrl
+      : `/api/media/${row.id}/file`;
+    if (seenUrls.has(rowUrl)) continue;
+    seenUrls.add(rowUrl);
+    merged.push({
+      id: row.id,
+      filename: row.filename,
+      mimeType: row.mimeType,
+      sizeBytes: row.sizeBytes,
+      altText: row.altText,
+      titleText: row.titleText,
+      caption: row.caption,
+      createdAt: row.createdAt,
+      url: rowUrl,
+    });
+  }
+
+  return res.json({ success: true, media: merged.slice(0, 100) });
 });
 
-app.get('/api/media/:id/file', (req: Request, res: Response) => {
+app.get('/api/media/:id/file', async (req: Request, res: Response) => {
   const id = parseInt(String(req.params.id || ''), 10);
   if (!Number.isFinite(id) || id <= 0) return res.status(400).send('Invalid media ID');
   const row = db
-    .prepare('SELECT mime_type AS mimeType, data_url AS dataUrl FROM cms_media WHERE id = ?')
-    .get(id) as unknown as { mimeType: string; dataUrl: string } | undefined;
-  if (!row || !ALLOWED_IMAGE_MIMES.has(row.mimeType)) return res.status(404).send('Not found');
+    .prepare('SELECT mime_type AS mimeType, data_url AS dataUrl, public_url AS publicUrl FROM cms_media WHERE id = ?')
+    .get(id) as unknown as { mimeType: string; dataUrl: string; publicUrl?: string } | undefined;
 
-  const commaIdx = row.dataUrl.indexOf(',');
-  if (commaIdx < 0) return res.status(404).send('Corrupt media');
-  const buf = Buffer.from(row.dataUrl.slice(commaIdx + 1), 'base64');
-  const detectedMime = detectImageMimeFromBuffer(buf);
-  if (!detectedMime || detectedMime !== row.mimeType) {
-    return res.status(404).send('Invalid media signature');
+  if (row && ALLOWED_IMAGE_MIMES.has(row.mimeType)) {
+    const commaIdx = row.dataUrl.indexOf(',');
+    if (commaIdx >= 0) {
+      const buf = Buffer.from(row.dataUrl.slice(commaIdx + 1), 'base64');
+      const detectedMime = detectImageMimeFromBuffer(buf);
+      if (detectedMime && detectedMime === row.mimeType) {
+        res.setHeader('Content-Type', detectedMime);
+        res.setHeader('Content-Disposition', 'inline; filename="media"');
+        res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        return res.send(buf);
+      }
+    }
+    if (row.publicUrl && row.publicUrl.startsWith('https://')) {
+      return res.redirect(302, row.publicUrl);
+    }
   }
-  res.setHeader('Content-Type', detectedMime);
-  res.setHeader('Content-Disposition', 'inline; filename="media"');
-  res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-  return res.send(buf);
+
+  // Fallback: resolve from persistent Supabase cloud media index (survives container restarts)
+  const cloudItems = await fetchGlaMediaMetaList();
+  const legacyPath = `/api/media/${id}/file`;
+  const cloudMatch = cloudItems.find((m) => m.localId === id || m.legacyPath === legacyPath);
+  if (cloudMatch?.url && cloudMatch.url.startsWith('https://')) {
+    return res.redirect(302, cloudMatch.url);
+  }
+
+  return res.status(404).send('Not found');
 });
 
-app.post('/api/media', adminCmsRateLimiter, requireAdminAuth, (req: Request, res: Response) => {
+app.post('/api/media', adminCmsRateLimiter, requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const filename = sanitizeText(req.body?.filename || 'upload.webp', 120).replace(/[^a-zA-Z0-9._-]/g, '-');
     const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl.trim() : '';
@@ -3936,21 +4154,51 @@ app.post('/api/media', adminCmsRateLimiter, requireAdminAuth, (req: Request, res
       });
     }
 
+    // Upload permanently to Supabase Storage (blog-images/gla/...) so images survive container restarts across Preview & Live
+    const cloudUpload = await uploadImageToSupabaseStorage(imgBuf, detectedMime, filename);
+    const publicUrl = cloudUpload?.url || '';
+
     const result = db
-      .prepare('INSERT INTO cms_media (filename, mime_type, size_bytes, data_url, alt_text, title_text, caption) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(filename, mimeType, byteSize, dataUrl, altText, titleText, caption);
+      .prepare('INSERT INTO cms_media (filename, mime_type, size_bytes, data_url, public_url, alt_text, title_text, caption) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(filename, mimeType, byteSize, dataUrl, publicUrl, altText, titleText, caption);
     const id = Number(result.lastInsertRowid);
+    checkpointDb();
+
+    const finalUrl = publicUrl || `/api/media/${id}/file`;
+    const cloudId = `media-${Date.now()}`;
+
+    if (cloudUpload) {
+      const existingCloud = await fetchGlaMediaMetaList();
+      const newEntry: CloudMediaEntry = {
+        id: cloudId,
+        localId: id,
+        legacyPath: `/api/media/${id}/file`,
+        fileName: cloudUpload.storedFileName,
+        storagePath: cloudUpload.storagePath,
+        url: cloudUpload.url,
+        altText,
+        titleText,
+        caption,
+        mimeType: detectedMime,
+        sizeBytes: byteSize,
+        createdAt: new Date().toISOString(),
+      };
+      await saveGlaMediaMetaList([newEntry, ...existingCloud].slice(0, 200));
+    }
+
     return res.status(201).json({
       success: true,
       media: {
-        id,
+        id: cloudUpload ? cloudId : id,
+        localId: id,
         filename,
         mimeType,
         sizeBytes: byteSize,
         altText,
         titleText,
         caption,
-        url: `/api/media/${id}/file`,
+        url: finalUrl,
+        persistedInCloud: Boolean(cloudUpload),
       },
     });
   } catch (err) {
@@ -3959,26 +4207,70 @@ app.post('/api/media', adminCmsRateLimiter, requireAdminAuth, (req: Request, res
   }
 });
 
-app.put('/api/media/:id', adminCmsRateLimiter, requireAdminAuth, (req: Request, res: Response) => {
-  const id = parseInt(String(req.params.id || ''), 10);
-  if (!Number.isFinite(id) || id <= 0) {
-    return res.status(400).json({ success: false, error: 'Valid positive media ID is required.' });
+app.put('/api/media/:id', adminCmsRateLimiter, requireAdminAuth, async (req: Request, res: Response) => {
+  const rawId = sanitizeText(req.params.id, 80);
+  if (!rawId) {
+    return res.status(400).json({ success: false, error: 'Valid media ID is required.' });
   }
   const altText = sanitizeText(req.body?.altText, 180);
   const titleText = sanitizeText(req.body?.titleText, 180);
   const caption = sanitizeText(req.body?.caption, 300);
-  const result = db.prepare('UPDATE cms_media SET alt_text = ?, title_text = ?, caption = ? WHERE id = ?').run(altText, titleText, caption, id);
-  if (result.changes === 0) return res.status(404).json({ success: false, error: 'Media item not found.' });
+
+  let updatedLocal = false;
+  const numericId = parseInt(rawId, 10);
+  if (Number.isFinite(numericId) && numericId > 0 && String(numericId) === rawId) {
+    const result = db.prepare('UPDATE cms_media SET alt_text = ?, title_text = ?, caption = ? WHERE id = ?').run(altText, titleText, caption, numericId);
+    updatedLocal = result.changes > 0;
+  }
+
+  let updatedCloud = false;
+  const cloudItems = await fetchGlaMediaMetaList();
+  const nextCloud = cloudItems.map((m) => {
+    if (m.id === rawId || (Number.isFinite(numericId) && m.localId === numericId)) {
+      updatedCloud = true;
+      return { ...m, altText, titleText, caption };
+    }
+    return m;
+  });
+  if (updatedCloud) {
+    await saveGlaMediaMetaList(nextCloud);
+  }
+
+  if (!updatedLocal && !updatedCloud) {
+    return res.status(404).json({ success: false, error: 'Media item not found.' });
+  }
   return res.json({ success: true });
 });
 
-app.delete('/api/media/:id', adminCmsRateLimiter, requireAdminAuth, (req: Request, res: Response) => {
-  const id = parseInt(String(req.params.id || ''), 10);
-  if (!Number.isFinite(id) || id <= 0) {
-    return res.status(400).json({ success: false, error: 'Valid positive media ID is required.' });
+app.delete('/api/media/:id', adminCmsRateLimiter, requireAdminAuth, async (req: Request, res: Response) => {
+  const rawId = sanitizeText(req.params.id, 80);
+  if (!rawId) {
+    return res.status(400).json({ success: false, error: 'Valid media ID is required.' });
   }
-  const result = db.prepare('DELETE FROM cms_media WHERE id = ?').run(id);
-  if (result.changes === 0) return res.status(404).json({ success: false, error: 'Media item not found.' });
+
+  let deletedLocal = false;
+  const numericId = parseInt(rawId, 10);
+  if (Number.isFinite(numericId) && numericId > 0 && String(numericId) === rawId) {
+    const result = db.prepare('DELETE FROM cms_media WHERE id = ?').run(numericId);
+    deletedLocal = result.changes > 0;
+  }
+
+  const cloudItems = await fetchGlaMediaMetaList();
+  const targetCloud = cloudItems.find((m) => m.id === rawId || (Number.isFinite(numericId) && m.localId === numericId));
+  if (targetCloud) {
+    if (targetCloud.localId) {
+      db.prepare('DELETE FROM cms_media WHERE id = ?').run(targetCloud.localId);
+    }
+    if (targetCloud.storagePath) {
+      await deleteImageFromSupabaseStorage(targetCloud.storagePath);
+    }
+    await saveGlaMediaMetaList(cloudItems.filter((m) => m !== targetCloud));
+    return res.json({ success: true });
+  }
+
+  if (!deletedLocal) {
+    return res.status(404).json({ success: false, error: 'Media item not found.' });
+  }
   return res.json({ success: true });
 });
 

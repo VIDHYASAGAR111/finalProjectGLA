@@ -1411,10 +1411,18 @@ export default function BlogEditorView({
         throw new Error(json.error || 'Upload failed.');
       }
       updateField('image', json.media.url);
+      if (
+        !draft.ogImage ||
+        draft.ogImage === draft.image ||
+        draft.ogImage === '/gla_banner_1.webp' ||
+        /^\/api\/media\//i.test(draft.ogImage)
+      ) {
+        updateField('ogImage', json.media.url);
+      }
       if (!draft.imageAlt) updateField('imageAlt', draft.title || file.name.replace(/\.[^.]+$/, ''));
       if (!draft.imageTitle) updateField('imageTitle', draft.title || file.name.replace(/\.[^.]+$/, ''));
       onRefreshMedia?.();
-      setSuccessMsg('Feature image uploaded & saved to Media Library.');
+      setSuccessMsg('Feature image uploaded & saved permanently to cloud Media Library.');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to upload image.');
     } finally {
@@ -1832,6 +1840,12 @@ export default function BlogEditorView({
                   <img
                     src={draft.image}
                     alt={draft.imageAlt || 'Feature preview'}
+                    onError={(e) => {
+                      const imgEl = e.currentTarget;
+                      if (imgEl.dataset.fbApplied) return;
+                      imgEl.dataset.fbApplied = '1';
+                      imgEl.src = '/gla_banner_1.webp';
+                    }}
                     className="max-h-44 mx-auto rounded-lg object-cover border border-gray-200"
                   />
                   <div className="flex items-center justify-center gap-3 text-xs">

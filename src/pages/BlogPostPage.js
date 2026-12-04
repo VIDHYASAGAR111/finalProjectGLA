@@ -361,9 +361,21 @@ export default function BlogPostPage({ slug, onNavigate }) {
         {/* Hero Image */}
         <div className="rounded-2xl overflow-hidden shadow-md mb-8 border border-gray-200 bg-gray-50 flex items-center justify-center">
           <img
-            src={post.image}
+            src={post.image || post.ogImage || '/gla_banner_1.webp'}
             alt={post.imageAlt || post.title}
             title={post.imageTitle || post.title}
+            onError={(e) => {
+              const imgEl = e.currentTarget;
+              if (imgEl.dataset.fbStep === '2') return;
+              const ogSrc = post.ogImage && post.ogImage !== imgEl.src ? post.ogImage : '';
+              if (!imgEl.dataset.fbStep && ogSrc && !/^\/api\/media\//.test(ogSrc)) {
+                imgEl.dataset.fbStep = '1';
+                imgEl.src = ogSrc;
+              } else {
+                imgEl.dataset.fbStep = '2';
+                imgEl.src = '/gla_banner_1.webp';
+              }
+            }}
             className="w-full h-auto max-h-[440px] object-cover block"
           />
         </div>
