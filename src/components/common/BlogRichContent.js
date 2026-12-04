@@ -417,6 +417,12 @@ export function BlogRichContent({
           <img
             src={imgMatch[2].trim()}
             alt={imgMatch[1] || sourceBlogTitle || 'Article illustration'}
+            onError={(e) => {
+              const imgEl = e.currentTarget;
+              if (imgEl.dataset.fbApplied) return;
+              imgEl.dataset.fbApplied = '1';
+              imgEl.src = '/gla_banner_1.webp';
+            }}
             className="w-full h-auto max-h-[420px] object-cover block"
             loading="lazy"
           />

@@ -58,6 +58,7 @@ import {
   normalizeBlogLinkUrl,
 } from '../../lib/blogSeo.js';
 import { UNIVERSITY_CONFIG } from '../../lib/constants.js';
+import { prepareImageForUpload } from '../../lib/imageUploadHelper.js';
 import { BlogRichContent, FaqAccordion } from '../common/BlogRichContent.js';
 import { GlobalEnquiryForm } from '../common/GlobalEnquiryForm.js';
 
@@ -463,6 +464,7 @@ export default function BlogEditorView({
   // UI Modal / Drawer / Interactive states
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [showMediaPicker, setShowMediaPicker] = useState(false);
+  const [mediaPickerMode, setMediaPickerMode] = useState('featured');
   const [sourceMode, setSourceMode] = useState(false);
   const [fullscreenEditor, setFullscreenEditor] = useState(false);
   const [showShortcutHelp, setShowShortcutHelp] = useState(false);
@@ -500,6 +502,7 @@ export default function BlogEditorView({
   const [blockFormat, setBlockFormat] = useState('p');
 
   const fileInputRef = useRef(null);
+  const modalFileInputRef = useRef(null);
   const visualEditorRef = useRef(null);
   const sourceTextareaRef = useRef(null);
   const feedbackBannerRef = useRef(null);
@@ -1369,26 +1372,72 @@ export default function BlogEditorView({
     setSuccessMsg('Lead Capture Form added to Blog Content. All form submissions save directly to Supabase.');
   };
 
-  const handleUploadImageFile = async (file) => {
+  const applyFeaturedImage = (nextUrl, altFallback = '', titleFallback = '') => {
+    setDraft((prev) => {
+      const shouldSyncOg =
+        !prev.ogImage ||
+        prev.ogImage === prev.image ||
+        prev.ogImage === '/gla_banner_1.webp' ||
+        /^\/api\/media\//i.test(prev.ogImage) ||
+        prev.ogImage.includes('images.unsplash.com/');
+      return {
+        ...prev,
+        image: nextUrl,
+        ogImage: shouldSyncOg ? nextUrl : prev.ogImage,
+        imageAlt: prev.imageAlt || altFallback || prev.title,
+        imageTitle: prev.imageTitle || titleFallback || prev.title,
+      };
+    });
+  };
+
+  const insertImageIntoContent = (imgUrl, altText = 'Blog illustration') => {
+    const cleanAlt = String(altText || 'Blog illustration').replace(/[[\]]/g, '').trim() || 'Blog illustration';
+    if (sourceMode) {
+      insertTokenIntoEditor(`\n\n![${cleanAlt}](${imgUrl})\n\n`);
+      return;
+    }
+    const editorEl = visualEditorRef.current;
+    if (editorEl) {
+      const savedRange =
+        latestEditorSelectionRef.current && editorEl.contains(latestEditorSelectionRef.current.commonAncestorContainer)
+          ? latestEditorSelectionRef.current.cloneRange()
+          : null;
+      editorEl.focus({ preventScroll: true });
+      const sel = window.getSelection();
+      if (sel && savedRange) {
+        sel.removeAllRanges();
+        sel.addRange(savedRange);
+      }
+      const p = document.createElement('p');
+      const img = document.createElement('img');
+      img.setAttribute('src', imgUrl);
+      img.setAttribute('alt', cleanAlt);
+      p.appendChild(img);
+      if (sel && sel.rangeCount > 0 && editorEl.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+        const range = sel.getRangeAt(0);
+        range.deleteContents();
+        range.insertNode(p);
+      } else {
+        editorEl.appendChild(p);
+      }
+      syncFromVisualEditor();
+      refreshBlockFormatIndicator();
+    }
+  };
+
+  const openMediaPicker = (mode = 'featured') => {
+    setOpenMenu('');
+    setMediaPickerMode(mode);
+    setShowMediaPicker(true);
+    onRefreshMedia?.();
+  };
+
+  const handleUploadImageFile = async (file, targetMode = 'featured') => {
     if (!file || !token) return;
     setErrorMsg('');
-    if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) {
-      setErrorMsg('Please select a PNG, JPEG, WEBP, or GIF image.');
-      return;
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      setErrorMsg('Image exceeds 2 MB limit. Recommended size: 1200x628 px.');
-      return;
-    }
-
     setUploadingImage(true);
     try {
-      const dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('Could not read file'));
-        reader.readAsDataURL(file);
-      });
+      const { filename, dataUrl } = await prepareImageForUpload(file);
       const res = await fetch('/api/media', {
         method: 'POST',
         headers: {
@@ -1396,10 +1445,10 @@ export default function BlogEditorView({
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          filename: file.name,
+          filename,
           dataUrl,
-          altText: draft.imageAlt || draft.title || file.name,
-          titleText: draft.imageTitle || draft.title || file.name,
+          altText: draft.imageAlt || draft.title || filename.replace(/\.[^.]+$/, ''),
+          titleText: draft.imageTitle || draft.title || filename.replace(/\.[^.]+$/, ''),
         }),
       });
       if (res.status === 401) {
@@ -1410,19 +1459,22 @@ export default function BlogEditorView({
       if (!res.ok || !json.success || !json.media?.url) {
         throw new Error(json.error || 'Upload failed.');
       }
-      updateField('image', json.media.url);
-      if (
-        !draft.ogImage ||
-        draft.ogImage === draft.image ||
-        draft.ogImage === '/gla_banner_1.webp' ||
-        /^\/api\/media\//i.test(draft.ogImage)
-      ) {
-        updateField('ogImage', json.media.url);
+
+      const fallbackAlt = draft.title || filename.replace(/\.[^.]+$/, '');
+      if (targetMode === 'content') {
+        insertImageIntoContent(json.media.url, json.media.altText || fallbackAlt);
+        setShowMediaPicker(false);
+        setSuccessMsg('Image uploaded to cloud storage & inserted into blog content! Click Publish/Update to save.');
+      } else {
+        applyFeaturedImage(json.media.url, fallbackAlt, fallbackAlt);
+        setShowMediaPicker(false);
+        setSuccessMsg(
+          draft.id
+            ? 'New feature image uploaded permanently to cloud storage! Click "Publish" / "Update" button on the right to save it on this post.'
+            : 'Feature image uploaded & saved permanently to cloud Media Library.'
+        );
       }
-      if (!draft.imageAlt) updateField('imageAlt', draft.title || file.name.replace(/\.[^.]+$/, ''));
-      if (!draft.imageTitle) updateField('imageTitle', draft.title || file.name.replace(/\.[^.]+$/, ''));
       onRefreshMedia?.();
-      setSuccessMsg('Feature image uploaded & saved permanently to cloud Media Library.');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to upload image.');
     } finally {
@@ -1800,7 +1852,7 @@ export default function BlogEditorView({
               </div>
               <button
                 type="button"
-                onClick={() => setShowMediaPicker(true)}
+                onClick={() => openMediaPicker('featured')}
                 className="text-xs font-semibold text-[#dc2626] hover:underline cursor-pointer"
               >
                 Choose from Media Library
@@ -1817,7 +1869,7 @@ export default function BlogEditorView({
                 e.preventDefault();
                 setDragOver(false);
                 const f = e.dataTransfer?.files?.[0];
-                if (f) handleUploadImageFile(f);
+                if (f) handleUploadImageFile(f, 'featured');
               }}
               onClick={() => fileInputRef.current?.click()}
               className={`rounded-xl border-2 border-dashed px-5 py-7 text-center cursor-pointer transition-colors ${
@@ -1830,7 +1882,8 @@ export default function BlogEditorView({
                 accept="image/png,image/jpeg,image/webp,image/gif"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) handleUploadImageFile(f);
+                  e.target.value = '';
+                  if (f) handleUploadImageFile(f, 'featured');
                 }}
                 className="hidden"
               />
@@ -1838,6 +1891,7 @@ export default function BlogEditorView({
               {draft.image && draft.image !== '/gla_banner_1.webp' ? (
                 <div className="space-y-2.5" onClick={(e) => e.stopPropagation()}>
                   <img
+                    key={draft.image}
                     src={draft.image}
                     alt={draft.imageAlt || 'Feature preview'}
                     onError={(e) => {
@@ -1858,7 +1912,7 @@ export default function BlogEditorView({
                     </button>
                     <button
                       type="button"
-                      onClick={() => updateField('image', '/gla_banner_1.webp')}
+                      onClick={() => applyFeaturedImage('/gla_banner_1.webp')}
                       className="font-semibold text-gray-500 hover:text-gray-800 cursor-pointer"
                     >
                       Reset default
@@ -1875,7 +1929,7 @@ export default function BlogEditorView({
                     </span>
                   </div>
                   <div className="text-[11px] text-gray-400">
-                    JPG, WebP · Max 2MB · Recommended 1200×628px
+                    PNG, JPG, WebP, GIF · Up to 10MB (Auto-optimized) · Recommended 1200×628px
                   </div>
                 </div>
               )}
@@ -1953,6 +2007,7 @@ export default function BlogEditorView({
                       key: 'Insert',
                       items: [
                         { label: 'Insert Link', action: handleInsertLink },
+                        { label: 'Insert Image', action: () => openMediaPicker('content') },
                         { label: 'Insert Table', action: handleInsertTable },
                         { label: 'Insert FAQ Block', action: () => addFaqRow() },
                         { label: 'Insert Lead Form', action: () => handleInsertLeadForm() },
@@ -2193,7 +2248,16 @@ export default function BlogEditorView({
                 >
                   <Unlink className="w-4 h-4" />
                 </button>
-                <button type="button" title="Insert Image" onClick={() => setShowMediaPicker(true)} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
+                <button
+                  type="button"
+                  title="Insert Image into Content"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    captureVisualSelection();
+                  }}
+                  onClick={() => openMediaPicker('content')}
+                  className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer"
+                >
                   <ImageIcon className="w-4 h-4" />
                 </button>
                 <button type="button" title="Insert Table" onClick={handleInsertTable} className="p-1.5 rounded hover:bg-gray-100 text-gray-700 cursor-pointer">
@@ -2960,15 +3024,44 @@ export default function BlogEditorView({
       {showMediaPicker && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-gray-900">Select Image from Media Library</h3>
-              <button
-                type="button"
-                onClick={() => setShowMediaPicker(false)}
-                className="p-1 rounded-full hover:bg-gray-100 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+            <div className="px-5 py-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-extrabold text-gray-900">
+                  {mediaPickerMode === 'content' ? 'Insert Image into Blog Content' : 'Select Feature Image from Media Library'}
+                </h3>
+                <p className="text-[11px] text-gray-500">
+                  All uploaded images are stored permanently in cloud storage.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  ref={modalFileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (f) handleUploadImageFile(f, mediaPickerMode);
+                  }}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingImage}
+                  onClick={() => modalFileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#024b30] hover:bg-[#013824] text-white text-xs font-bold rounded-lg cursor-pointer disabled:opacity-60"
+                >
+                  <Upload className="w-3.5 h-3.5 text-[#f5b318]" />
+                  <span>{uploadingImage ? 'Uploading...' : 'Upload New Image'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowMediaPicker(false)}
+                  className="p-1.5 rounded-full hover:bg-gray-100 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
             <div className="p-5 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-4">
               {[
@@ -2981,13 +3074,26 @@ export default function BlogEditorView({
                   key={m.id}
                   type="button"
                   onClick={() => {
-                    updateField('image', m.url);
-                    if (m.altText) updateField('imageAlt', m.altText);
+                    if (mediaPickerMode === 'content') {
+                      insertImageIntoContent(m.url, m.altText || m.filename || draft.title);
+                    } else {
+                      applyFeaturedImage(m.url, m.altText || '', m.titleText || '');
+                    }
                     setShowMediaPicker(false);
                   }}
-                  className="text-left border border-gray-200 hover:border-[#dc2626] rounded-xl overflow-hidden group cursor-pointer"
+                  className="text-left border border-gray-200 hover:border-[#dc2626] rounded-xl overflow-hidden group cursor-pointer bg-white"
                 >
-                  <img src={m.url} alt={m.altText || m.filename} className="w-full h-28 object-cover" />
+                  <img
+                    src={m.url}
+                    alt={m.altText || m.filename}
+                    onError={(e) => {
+                      const imgEl = e.currentTarget;
+                      if (imgEl.dataset.fbApplied) return;
+                      imgEl.dataset.fbApplied = '1';
+                      imgEl.src = '/gla_banner_1.webp';
+                    }}
+                    className="w-full h-28 object-cover bg-slate-100"
+                  />
                   <div className="p-2 text-[11px] font-semibold text-gray-800 truncate group-hover:text-[#dc2626]">
                     {m.filename}
                   </div>

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { slugifyText } from '../../lib/blogSeo.js';
 import { UNIVERSITY_CONFIG } from '../../lib/constants.js';
+import { prepareImageForUpload } from '../../lib/imageUploadHelper.js';
 
 export function CategoriesManagerView({ token, categories, onRefresh, onUnauthorized }) {
   const [name, setName] = useState('');
@@ -370,30 +371,18 @@ export function MediaLibraryView({ token, mediaList, onRefresh, onUnauthorized }
   const handleUpload = async (file) => {
     if (!file || !token) return;
     setErrorMsg('');
-    if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) {
-      setErrorMsg('Only PNG, JPEG, WEBP, or GIF files allowed.');
-      return;
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      setErrorMsg('Max file size is 2 MB. Recommended blog banner: 1200x628 px.');
-      return;
-    }
     setUploading(true);
     try {
-      const dataUrl = await new Promise((resolve, reject) => {
-        const r = new FileReader();
-        r.onload = () => resolve(r.result);
-        r.onerror = () => reject(new Error('Read error'));
-        r.readAsDataURL(file);
-      });
+      const { filename, dataUrl } = await prepareImageForUpload(file);
+      const cleanAlt = filename.replace(/\.[^.]+$/, '');
       const res = await fetch('/api/media', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
-          filename: file.name,
+          filename,
           dataUrl,
-          altText: file.name.replace(/\.[^.]+$/, ''),
-          titleText: file.name.replace(/\.[^.]+$/, ''),
+          altText: cleanAlt,
+          titleText: cleanAlt,
         }),
       });
       if (res.status === 401) {
@@ -423,9 +412,9 @@ export function MediaLibraryView({ token, mediaList, onRefresh, onUnauthorized }
       <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold font-heading text-gray-900">
-            Media Library ({mediaList.length + 3} Assets)
+            Media Library ({mediaList.length} Cloud Assets)
           </h1>
-          <p className="text-xs text-gray-600 mt-0.5">Upload featured blog images (PNG/JPEG/WEBP, max 2 MB, recommended 1200x628).</p>
+          <p className="text-xs text-gray-600 mt-0.5">Upload featured blog images (PNG/JPEG/WEBP/GIF, up to 10 MB auto-optimized, permanently saved in cloud storage).</p>
         </div>
         <div>
           <input
@@ -433,13 +422,17 @@ export function MediaLibraryView({ token, mediaList, onRefresh, onUnauthorized }
             type="file"
             accept="image/png,image/jpeg,image/webp,image/gif"
             className="hidden"
-            onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) handleUpload(f);
+            }}
           />
           <button
             type="button"
             disabled={uploading}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#024b30] hover:bg-[#013824] text-white text-xs font-bold rounded-xl shadow cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#024b30] hover:bg-[#013824] text-white text-xs font-bold rounded-xl shadow cursor-pointer disabled:opacity-60"
           >
             <Upload className="w-4 h-4 text-[#f5b318]" />
             <span>{uploading ? 'Uploading...' : 'Upload Image'}</span>
@@ -449,40 +442,57 @@ export function MediaLibraryView({ token, mediaList, onRefresh, onUnauthorized }
 
       {errorMsg && <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl">{errorMsg}</div>}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {mediaList.map((m) => (
-          <div key={m.id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs flex flex-col">
-            <img src={m.url} alt={m.altText || m.filename} className="w-full h-44 object-cover bg-slate-100" />
-            <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
-              <div>
-                <div className="text-xs font-bold text-gray-900 truncate">{m.filename}</div>
-                <div className="text-[11px] text-gray-500">{Math.round((m.sizeBytes || 0) / 1024)} KB • Alt: {m.altText || 'None'}</div>
-              </div>
-              <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(m.url);
-                    setCopiedId(m.id);
-                    setTimeout(() => setCopiedId(null), 2000);
-                  }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-xs font-bold rounded-lg cursor-pointer"
-                >
-                  {copiedId === m.id ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedId === m.id ? 'Copied URL' : 'Copy URL'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(m.id)}
-                  className="p-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+      {mediaList.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-dashed border-gray-300 p-10 text-center space-y-2">
+          <p className="text-sm font-bold text-gray-700">No custom uploaded images in cloud storage yet.</p>
+          <p className="text-xs text-gray-500">Click &quot;Upload Image&quot; above to upload blog banners permanently to Supabase Cloud Storage.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {mediaList.map((m) => (
+            <div key={m.id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs flex flex-col">
+              <img
+                src={m.url}
+                alt={m.altText || m.filename}
+                onError={(e) => {
+                  const imgEl = e.currentTarget;
+                  if (imgEl.dataset.fbApplied) return;
+                  imgEl.dataset.fbApplied = '1';
+                  imgEl.src = '/gla_banner_1.webp';
+                }}
+                className="w-full h-44 object-cover bg-slate-100"
+              />
+              <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
+                <div>
+                  <div className="text-xs font-bold text-gray-900 truncate">{m.filename}</div>
+                  <div className="text-[11px] text-gray-500">{Math.round((m.sizeBytes || 0) / 1024)} KB • Alt: {m.altText || 'None'}</div>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(m.url);
+                      setCopiedId(m.id);
+                      setTimeout(() => setCopiedId(null), 2000);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-xs font-bold rounded-lg cursor-pointer"
+                  >
+                    {copiedId === m.id ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedId === m.id ? 'Copied URL' : 'Copy URL'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(m.id)}
+                    className="p-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

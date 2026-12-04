@@ -55,7 +55,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 });
 
 // Body parsers (larger JSON allowance scoped strictly to /api/media uploads)
-app.use('/api/media', express.json({ limit: '4mb' }));
+app.use('/api/media', express.json({ limit: '8mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
@@ -1941,12 +1941,29 @@ const deleteBlogFromSupabase = async (slug: string): Promise<void> => {
   }
 };
 
+const parseUtcTimestampMs = (raw: unknown): number => {
+  const s = String(raw || '').trim();
+  if (!s) return 0;
+  // Normalize SQLite 'YYYY-MM-DD HH:MM:SS' (UTC) to ISO 'YYYY-MM-DDTHH:MM:SSZ'
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(s)
+    ? `${s.replace(' ', 'T')}Z`
+    : s;
+  const ms = Date.parse(normalized);
+  return Number.isFinite(ms) ? ms : 0;
+};
+
 let blogsHydrationPromise: Promise<void> | null = null;
-const ensureBlogsHydrated = async (): Promise<void> => {
+let lastBlogsSyncedAt = 0;
+const BLOG_SYNC_TTL_MS = 15_000;
+
+const ensureBlogsHydrated = async (force = false): Promise<void> => {
   purgeLeakedNonGlaBlogs();
   const sb = getSupabaseBlogRestUrl();
   if (!sb) return;
   if (blogsHydrationPromise) return blogsHydrationPromise;
+  if (!force && lastBlogsSyncedAt > 0 && Date.now() - lastBlogsSyncedAt < BLOG_SYNC_TTL_MS) {
+    return;
+  }
 
   blogsHydrationPromise = (async () => {
     try {
@@ -2012,12 +2029,16 @@ const ensureBlogsHydrated = async (): Promise<void> => {
             sanitizeText(r.published_at ?? r.publishedAt, 60)
           );
         } else {
-          // If local image points to an ephemeral /api/media/ URL while Supabase has a non-ephemeral URL, sync it
           const remoteImg = validateSafeBlogUrl(r.featured_image_url ?? r.image, '');
-          if (
-            (didFreshBlogSeed && !(bcomRestoredThisBoot && slug === 'why-online-bcom-hons-smart-choice-commerce-students'))
-          ) {
-            // On cold boot of a fresh container, prefer saved Supabase edits over seed defaults
+          const remoteUpdatedMs = parseUtcTimestampMs(r.updated_at ?? r.updatedAt);
+          const localUpdatedMs = parseUtcTimestampMs(existing.updatedAt);
+          const remoteIsNewer = remoteUpdatedMs > localUpdatedMs + 5000;
+          const coldBootPreferRemote =
+            lastBlogsSyncedAt === 0 &&
+            didFreshBlogSeed &&
+            !(bcomRestoredThisBoot && slug === 'why-online-bcom-hons-smart-choice-commerce-students');
+
+          if (coldBootPreferRemote || remoteIsNewer) {
             const m = metaMap[slug] || {};
             const image = validateSafeBlogUrl(r.featured_image_url ?? r.image, existing.image);
             const seoTitle = sanitizeText(r.meta_title ?? r.seo_title, 120) || existing.seoTitle;
@@ -2094,7 +2115,7 @@ const ensureBlogsHydrated = async (): Promise<void> => {
           );
           localRow.image = healedImage;
           await syncBlogToSupabase(localRow, false);
-        } else if (!remoteSlugs.has(localRow.slug) || (bcomRestoredThisBoot && localRow.slug === 'why-online-bcom-hons-smart-choice-commerce-students')) {
+        } else if (!remoteSlugs.has(localRow.slug) || (lastBlogsSyncedAt === 0 && bcomRestoredThisBoot && localRow.slug === 'why-online-bcom-hons-smart-choice-commerce-students')) {
           await syncBlogToSupabase(localRow, false);
           metaMap[localRow.slug] = {
             category: localRow.category,
@@ -2126,8 +2147,11 @@ const ensureBlogsHydrated = async (): Promise<void> => {
 
       purgeLeakedNonGlaBlogs();
       checkpointDb();
+      lastBlogsSyncedAt = Date.now();
     } catch {
       // Fail-soft: allow local SQLite to serve without blocking startup
+    } finally {
+      blogsHydrationPromise = null;
     }
   })();
 
@@ -2811,8 +2835,9 @@ app.post('/api/admin/forgot-password/reset', adminRateLimiter, (req: Request, re
 });
 
 // Admin Dashboard Summary (100% live DB metrics — zero fake counts)
-app.get('/api/admin/dashboard', adminCmsRateLimiter, requireAdminAuth, (_req: Request, res: Response) => {
+app.get('/api/admin/dashboard', adminCmsRateLimiter, requireAdminAuth, async (_req: Request, res: Response) => {
   try {
+    await ensureBlogsHydrated();
     publishDueScheduledBlogs();
     const getCount = (sql: string) =>
       (db.prepare(sql).get() as unknown as { c: number } | undefined)?.c ?? 0;
@@ -3445,7 +3470,11 @@ const normalizeBlogInput = (b: Record<string, unknown>, existing?: BlogRow) => {
   const noIndex = (b.noIndex !== undefined ? Boolean(b.noIndex) : Boolean(existing?.noIndex)) ? 1 : 0;
   const ogTitle = sanitizeText(b.ogTitle ?? existing?.ogTitle ?? '', 120) || seoTitle;
   const ogDescription = sanitizeText(b.ogDescription ?? existing?.ogDescription ?? '', 240) || seoDescription;
-  const ogImage = validateSafeBlogUrl(b.ogImage ?? existing?.ogImage ?? image, image);
+  const rawOgImage = validateSafeBlogUrl(b.ogImage ?? existing?.ogImage ?? image, image);
+  const ogImage =
+    existing && image !== existing.image && (!b.ogImage || b.ogImage === existing.ogImage)
+      ? image
+      : rawOgImage;
 
   const ctaEnabled = (b.ctaEnabled !== undefined ? Boolean(b.ctaEnabled) : (existing ? Boolean(existing.ctaEnabled) : true)) ? 1 : 0;
   const ctaTitle = sanitizeText(b.ctaTitle ?? existing?.ctaTitle ?? '', 160) || 'Admissions Open for 2026-27 Batch';
@@ -3551,6 +3580,7 @@ app.post('/api/blogs', adminCmsRateLimiter, requireAdminAuth, async (req: Reques
     const created = getBlogByIdStmt.get(Number(result.lastInsertRowid)) as unknown as BlogRow | undefined;
     if (created) {
       await syncBlogToSupabase(created);
+      lastBlogsSyncedAt = Date.now();
     }
     return res.status(201).json({ success: true, post: created ? mapBlogRow(created) : null });
   } catch (err) {
@@ -3628,6 +3658,7 @@ app.put('/api/blogs/:id', adminCmsRateLimiter, requireAdminAuth, async (req: Req
         await deleteBlogFromSupabase(existing.slug);
       }
       await syncBlogToSupabase(updated);
+      lastBlogsSyncedAt = Date.now();
     }
     return res.json({ success: true, post: updated ? mapBlogRow(updated) : null });
   } catch (err) {
@@ -3654,7 +3685,10 @@ app.patch('/api/blogs/:id/status', adminCmsRateLimiter, requireAdminAuth, async 
   );
   checkpointDb();
   const updated = getBlogByIdStmt.get(id) as unknown as BlogRow | undefined;
-  if (updated) await syncBlogToSupabase(updated);
+  if (updated) {
+    await syncBlogToSupabase(updated);
+    lastBlogsSyncedAt = Date.now();
+  }
   return res.json({ success: true, post: updated ? mapBlogRow(updated) : null });
 });
 
@@ -3702,7 +3736,10 @@ app.post('/api/blogs/:id/duplicate', adminCmsRateLimiter, requireAdminAuth, asyn
   );
   checkpointDb();
   const created = getBlogByIdStmt.get(Number(resIns.lastInsertRowid)) as unknown as BlogRow | undefined;
-  if (created) await syncBlogToSupabase(created);
+  if (created) {
+    await syncBlogToSupabase(created);
+    lastBlogsSyncedAt = Date.now();
+  }
   return res.status(201).json({ success: true, post: created ? mapBlogRow(created) : null });
 });
 
@@ -3720,6 +3757,7 @@ app.delete('/api/blogs/:id', adminCmsRateLimiter, requireAdminAuth, async (req: 
     }
     checkpointDb();
     if (existing?.slug) await deleteBlogFromSupabase(existing.slug);
+    lastBlogsSyncedAt = Date.now();
     return res.json({ success: true });
   } catch (err) {
     console.error('Failed to delete blog post:', err);
@@ -3728,7 +3766,8 @@ app.delete('/api/blogs/:id', adminCmsRateLimiter, requireAdminAuth, async (req: 
 });
 
 // Categories CRUD
-app.get('/api/categories', (_req: Request, res: Response) => {
+app.get('/api/categories', async (_req: Request, res: Response) => {
+  await ensureBlogsHydrated();
   publishDueScheduledBlogs();
   const categories = db
     .prepare(`
@@ -4140,10 +4179,10 @@ app.post('/api/media', adminCmsRateLimiter, requireAdminAuth, async (req: Reques
     const base64Data = match[2];
     const imgBuf = Buffer.from(base64Data, 'base64');
     const byteSize = imgBuf.length;
-    if (byteSize === 0 || byteSize > 2 * 1024 * 1024) {
+    if (byteSize === 0 || byteSize > 4.5 * 1024 * 1024) {
       return res.status(400).json({
         success: false,
-        error: 'Image size must be between 1 byte and 2 MB. Please compress or resize (recommended 1200x628).',
+        error: 'Image size must be between 1 byte and 4.5 MB. Please upload a PNG, JPEG, WEBP, or GIF image.',
       });
     }
     const detectedMime = detectImageMimeFromBuffer(imgBuf);
