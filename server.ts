@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import net from 'net';
 import crypto from 'crypto';
+import zlib from 'node:zlib';
 import { DatabaseSync } from 'node:sqlite';
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
@@ -17,6 +18,31 @@ app.set('trust proxy', 1);
 const isDev = process.env.NODE_ENV !== 'production' && !!process.env.NGINX_PORT;
 const PORT = isDev ? (Number(process.env.DEFAULT_APP_PORT) || 3000) : (Number(process.env.PORT) || 3000);
 
+const getForwardedProto = (req: Request): string =>
+  String(req.headers['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+
+const getAllowedCorsHost = (hostname: string, reqHost: string): boolean => {
+  const cleanReqHost = reqHost.split(':')[0].toLowerCase();
+  const cleanOriginHost = hostname.toLowerCase();
+  if (!cleanOriginHost) return false;
+  if (cleanOriginHost === cleanReqHost) return true;
+  if (cleanOriginHost === 'localhost' || cleanOriginHost === '127.0.0.1') return true;
+  if (cleanOriginHost === 'glauniversity.online' || cleanOriginHost === 'www.glauniversity.online') return true;
+  if (cleanOriginHost.endsWith('.run.app')) return true;
+  const appUrlRaw = process.env.APP_URL?.trim();
+  if (appUrlRaw) {
+    try {
+      if (new URL(appUrlRaw).hostname.toLowerCase() === cleanOriginHost) return true;
+    } catch {
+      // Ignore invalid APP_URL
+    }
+  }
+  return false;
+};
+
 // Target notification email (ignore legacy mrvidhya11@gmail.com env fallback if still present)
 const EMAIL_REGEX = /^[^\s@<>()[\]\\,;:\s@"]+@[^\s@<>()[\]\\,;:\s@"]+\.[^\s@<>()[\]\\,;:\s@"]{2,}$/;
 const configuredEnvEmail = process.env.LEAD_NOTIFICATION_EMAIL?.trim();
@@ -29,20 +55,40 @@ const TARGET_NOTIFICATION_EMAIL =
 
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 
+// Production HTTP -> HTTPS enforcement (skipping internal health checks and local hosts)
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (
+    process.env.NODE_ENV === 'production' &&
+    (req.method === 'GET' || req.method === 'HEAD') &&
+    req.path !== '/health' &&
+    req.path !== '/api/health' &&
+    !req.secure &&
+    getForwardedProto(req) === 'http'
+  ) {
+    const rawHost = String(req.get('host') || '');
+    const hostOnly = rawHost.split(':')[0].toLowerCase();
+    if (hostOnly && hostOnly !== 'localhost' && hostOnly !== '127.0.0.1') {
+      const safeHost = rawHost.replace(/[^a-zA-Z0-9.\-:]/g, '');
+      return res.redirect(301, `https://${safeHost}${req.originalUrl}`);
+    }
+  }
+  return next();
+});
+
 // Security headers (preserving iframe compatibility for embedded preview)
 app.use((req: Request, res: Response, next: NextFunction) => {
+  const isHttps = req.secure || getForwardedProto(req) === 'https';
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   if (!req.path.startsWith('/api/media/')) {
-    res.setHeader(
-      'Content-Security-Policy',
-      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; frame-src 'self' https://player.vimeo.com https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://*.supabase.co https://formsubmit.co; object-src 'none'; base-uri 'self'"
-    );
+    const baseCsp =
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; frame-src 'self' https://player.vimeo.com https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://*.supabase.co https://formsubmit.co; object-src 'none'; base-uri 'self'; form-action 'self'";
+    res.setHeader('Content-Security-Policy', isHttps ? `${baseCsp}; upgrade-insecure-requests` : baseCsp);
   }
-  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+  if (isHttps) {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
   if (req.path.startsWith('/api/') && !req.path.startsWith('/api/media/')) {
@@ -51,6 +97,143 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   if (req.path.startsWith('/admin')) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   }
+  next();
+});
+
+// Origin / CSRF protection on state-changing API mutations
+app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+    return next();
+  }
+  const originHeader = req.headers.origin;
+  if (typeof originHeader === 'string' && originHeader.trim()) {
+    try {
+      const parsedOrigin = new URL(originHeader.trim());
+      const reqHost = String(req.get('host') || '');
+      if (!getAllowedCorsHost(parsedOrigin.hostname, reqHost)) {
+        return res.status(403).json({
+          success: false,
+          error: 'Cross-origin API mutation blocked.',
+        });
+      }
+    } catch {
+      return res.status(403).json({
+        success: false,
+        error: 'Invalid request origin.',
+      });
+    }
+  }
+  return next();
+});
+
+// Built-in Brotli / Gzip HTTP compression middleware for text, HTML, CSS, JS, JSON, SVG & XML
+const COMPRESSIBLE_MIME_RE = /^(?:text\/|application\/(?:javascript|json|xml|rss\+xml|manifest\+json|x-javascript)|image\/svg\+xml)/i;
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (req.method === 'HEAD' || req.headers.range) return next();
+  const acceptEnc = String(req.headers['accept-encoding'] || '').toLowerCase();
+  const enc: 'br' | 'gzip' | null = acceptEnc.includes('br')
+    ? 'br'
+    : acceptEnc.includes('gzip')
+      ? 'gzip'
+      : null;
+
+  res.vary('Accept-Encoding');
+  if (!enc) return next();
+
+  const origWrite = res.write.bind(res);
+  const origEnd = res.end.bind(res);
+  let decided = false;
+  let compressor: zlib.BrotliCompress | zlib.Gzip | null = null;
+  let ended = false;
+
+  const shouldCompress = (): boolean => {
+    if (res.statusCode < 200 || res.statusCode >= 300 || res.statusCode === 204 || res.statusCode === 205) {
+      return false;
+    }
+    if (res.getHeader('Content-Encoding')) return false;
+    const cc = String(res.getHeader('Cache-Control') || '');
+    if (cc.toLowerCase().includes('no-transform')) return false;
+    const ct = String(res.getHeader('Content-Type') || '');
+    if (!COMPRESSIBLE_MIME_RE.test(ct)) return false;
+    const clHeader = res.getHeader('Content-Length');
+    if (clHeader !== undefined && Number(clHeader) > 0 && Number(clHeader) < 1024) {
+      return false;
+    }
+    return true;
+  };
+
+  const initCompressor = (firstChunkSize: number | null) => {
+    if (decided) return;
+    decided = true;
+    if (!shouldCompress()) return;
+    if (firstChunkSize !== null && firstChunkSize < 1024 && !res.getHeader('Content-Length')) {
+      return;
+    }
+    res.removeHeader('Content-Length');
+    res.setHeader('Content-Encoding', enc);
+    compressor =
+      enc === 'br'
+        ? zlib.createBrotliCompress({
+            params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 },
+          })
+        : zlib.createGzip({ level: 6 });
+
+    compressor.on('data', (chunk: Buffer) => {
+      if (!res.writableEnded) origWrite(chunk);
+    });
+    compressor.on('end', () => {
+      if (!res.writableEnded) origEnd();
+    });
+    compressor.on('error', () => {
+      if (!res.writableEnded) origEnd();
+    });
+  };
+
+  const toBuffer = (chunk: unknown, encoding?: BufferEncoding): Buffer => {
+    if (Buffer.isBuffer(chunk)) return chunk;
+    if (typeof chunk === 'string') return Buffer.from(chunk, encoding || 'utf8');
+    if (chunk instanceof Uint8Array) return Buffer.from(chunk);
+    return Buffer.from(String(chunk));
+  };
+
+  res.write = ((chunk: unknown, encodingOrCb?: BufferEncoding | ((err?: Error | null) => void), cb?: (err?: Error | null) => void) => {
+    const encoding = typeof encodingOrCb === 'string' ? encodingOrCb : undefined;
+    const callback = typeof encodingOrCb === 'function' ? encodingOrCb : cb;
+    if (ended) return false;
+    if (!decided) {
+      initCompressor(null);
+    }
+    if (compressor) {
+      return compressor.write(toBuffer(chunk, encoding), callback);
+    }
+    return origWrite(chunk as string | Buffer, encoding as BufferEncoding, callback);
+  }) as typeof res.write;
+
+  res.end = ((chunk?: unknown, encodingOrCb?: BufferEncoding | (() => void), cb?: () => void) => {
+    const encoding = typeof encodingOrCb === 'string' ? encodingOrCb : undefined;
+    const callback = typeof encodingOrCb === 'function' ? encodingOrCb : cb;
+    if (ended) return res;
+    ended = true;
+
+    const hasChunk = chunk !== undefined && chunk !== null && typeof chunk !== 'function';
+    const buf = hasChunk ? toBuffer(chunk, encoding) : null;
+
+    if (!decided) {
+      initCompressor(buf ? buf.length : 0);
+    }
+
+    if (compressor) {
+      if (callback) compressor.once('end', callback);
+      if (buf && buf.length > 0) compressor.write(buf);
+      compressor.end();
+      return res;
+    }
+    if (hasChunk) {
+      return origEnd(buf as Buffer, callback);
+    }
+    return origEnd(typeof chunk === 'function' ? chunk : callback);
+  }) as typeof res.end;
+
   next();
 });
 
@@ -3350,6 +3533,10 @@ app.get('/api/blogs', async (req: Request, res: Response) => {
       ? rows.slice((page - 1) * limitParam, (page - 1) * limitParam + limitParam)
       : rows;
 
+    if (!wantsAll) {
+      res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+    }
+
     return res.json({
       success: true,
       total,
@@ -3396,6 +3583,9 @@ app.get('/api/blogs/:slug', async (req: Request, res: Response) => {
 
     if (!row) {
       return res.status(404).json({ success: false, error: 'Article not found or not published yet.' });
+    }
+    if (!allowPreview) {
+      res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     }
     return res.json({ success: true, post: mapBlogRow(row) });
   } catch (err) {
@@ -3581,6 +3771,7 @@ app.post('/api/blogs', adminCmsRateLimiter, requireAdminAuth, async (req: Reques
     if (created) {
       await syncBlogToSupabase(created);
       lastBlogsSyncedAt = Date.now();
+      invalidateSeoXmlCache();
     }
     return res.status(201).json({ success: true, post: created ? mapBlogRow(created) : null });
   } catch (err) {
@@ -3659,6 +3850,7 @@ app.put('/api/blogs/:id', adminCmsRateLimiter, requireAdminAuth, async (req: Req
       }
       await syncBlogToSupabase(updated);
       lastBlogsSyncedAt = Date.now();
+      invalidateSeoXmlCache();
     }
     return res.json({ success: true, post: updated ? mapBlogRow(updated) : null });
   } catch (err) {
@@ -3688,6 +3880,7 @@ app.patch('/api/blogs/:id/status', adminCmsRateLimiter, requireAdminAuth, async 
   if (updated) {
     await syncBlogToSupabase(updated);
     lastBlogsSyncedAt = Date.now();
+    invalidateSeoXmlCache();
   }
   return res.json({ success: true, post: updated ? mapBlogRow(updated) : null });
 });
@@ -3758,6 +3951,7 @@ app.delete('/api/blogs/:id', adminCmsRateLimiter, requireAdminAuth, async (req: 
     checkpointDb();
     if (existing?.slug) await deleteBlogFromSupabase(existing.slug);
     lastBlogsSyncedAt = Date.now();
+    invalidateSeoXmlCache();
     return res.json({ success: true });
   } catch (err) {
     console.error('Failed to delete blog post:', err);
@@ -3777,6 +3971,7 @@ app.get('/api/categories', async (_req: Request, res: Response) => {
       FROM cms_categories c ORDER BY c.name ASC
     `)
     .all();
+  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
   return res.json({ success: true, categories });
 });
 
@@ -3852,6 +4047,7 @@ app.get('/api/authors', (_req: Request, res: Response) => {
       FROM cms_authors a ORDER BY a.name ASC
     `)
     .all();
+  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
   return res.json({ success: true, authors });
 });
 
@@ -4318,6 +4514,7 @@ app.get('/api/settings', (_req: Request, res: Response) => {
   const rows = db.prepare('SELECT key, value FROM cms_settings').all() as unknown as Array<{ key: string; value: string }>;
   const settings: Record<string, string> = {};
   for (const r of rows) settings[r.key] = r.value;
+  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
   return res.json({ success: true, settings });
 });
 
@@ -4349,16 +4546,23 @@ app.put('/api/settings', adminCmsRateLimiter, requireAdminAuth, (req: Request, r
   return res.json({ success: true });
 });
 
-// Dynamic Domain-Aware SEO Files (robots.txt, sitemap.xml & rss.xml)
+// Dynamic Domain-Aware SEO Files (robots.txt, sitemap.xml & rss.xml) with Short In-Memory Cache
 const getSafeOrigin = (req: Request): string => {
-  const proto = req.headers['x-forwarded-proto'] === 'https' || req.secure ? 'https' : req.protocol || 'https';
+  const proto = getForwardedProto(req) === 'https' || req.secure ? 'https' : req.protocol || 'https';
   const rawHost = String(req.get('host') || 'localhost:3000');
   const safeHost = rawHost.replace(/[^a-zA-Z0-9.\-:]/g, '');
   return `${proto}://${safeHost}`;
 };
 
+const seoXmlCache = new Map<string, { xml: string; expiresAt: number }>();
+const SEO_XML_CACHE_TTL_MS = 60_000;
+const invalidateSeoXmlCache = () => {
+  seoXmlCache.clear();
+};
+
 app.get('/robots.txt', (req: Request, res: Response) => {
   const origin = getSafeOrigin(req);
+  res.setHeader('Cache-Control', 'public, max-age=3600');
   res.type('text/plain').send(
     `User-agent: *\nAllow: /\nAllow: /blogs\nAllow: /blogs/\nAllow: /blog\nAllow: /blog/\nDisallow: /api/\nDisallow: /admin\nDisallow: /admin/\nDisallow: /admin-leads\n\nSitemap: ${origin}/sitemap.xml\n`
   );
@@ -4367,6 +4571,13 @@ app.get('/robots.txt', (req: Request, res: Response) => {
 app.get('/sitemap.xml', (req: Request, res: Response) => {
   publishDueScheduledBlogs();
   const origin = getSafeOrigin(req);
+  const cacheKey = `sitemap:${origin}`;
+  const cached = seoXmlCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+    return res.type('application/xml').send(cached.xml);
+  }
+
   const paths = [
     '/',
     '/about-us/overview',
@@ -4378,6 +4589,8 @@ app.get('/sitemap.xml', (req: Request, res: Response) => {
     '/admission/evaluation-system',
     '/admission/academic-calendar',
     '/program',
+    '/program/postgraduate',
+    '/program/undergraduate',
     '/program/online-mba',
     '/program/online-mca',
     '/program/online-bba',
@@ -4423,12 +4636,22 @@ app.get('/sitemap.xml', (req: Request, res: Response) => {
   }
 
   const allUrls = [...staticUrls, ...categoryUrls, ...blogUrls].join('\n');
-  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${allUrls}\n</urlset>`);
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${allUrls}\n</urlset>`;
+  seoXmlCache.set(cacheKey, { xml, expiresAt: Date.now() + SEO_XML_CACHE_TTL_MS });
+  res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+  return res.type('application/xml').send(xml);
 });
 
 app.get(['/rss.xml', '/blog/feed.xml', '/blogs/feed.xml'], (req: Request, res: Response) => {
   publishDueScheduledBlogs();
   const origin = getSafeOrigin(req);
+  const cacheKey = `rss:${origin}`;
+  const cached = seoXmlCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+    return res.type('application/rss+xml').send(cached.xml);
+  }
+
   const rows = (listPublishedBlogsStmt.all() as unknown as BlogRow[]).slice(0, 50);
   const items = rows
     .map((post) => {
@@ -4460,7 +4683,9 @@ app.get(['/rss.xml', '/blog/feed.xml', '/blogs/feed.xml'], (req: Request, res: R
     '</rss>',
   ].join('\n');
 
-  res.type('application/rss+xml').send(rssXml);
+  seoXmlCache.set(cacheKey, { xml: rssXml, expiresAt: Date.now() + SEO_XML_CACHE_TTL_MS });
+  res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+  return res.type('application/rss+xml').send(rssXml);
 });
 
 const SSR_ROUTE_META: Record<string, { title: string; description: string }> = {
@@ -4842,6 +5067,25 @@ async function startServer() {
     });
   }
 
+  // Global safe Express error handler (never expose internal stack traces)
+  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      return next(err);
+    }
+    const status = typeof (err as { status?: number })?.status === 'number' ? (err as { status: number }).status : 500;
+    if (err instanceof SyntaxError && status === 400) {
+      return res.status(400).json({ success: false, error: 'Malformed JSON request body.' });
+    }
+    if (status === 413) {
+      return res.status(413).json({ success: false, error: 'Request payload exceeds maximum allowed size.' });
+    }
+    console.error('Unhandled server middleware error:', err instanceof Error ? err.message : 'Unknown error');
+    return res.status(status >= 400 && status < 600 ? status : 500).json({
+      success: false,
+      error: 'Unexpected server error. Please try again shortly.',
+    });
+  });
+
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`GLA Online University Server running on http://0.0.0.0:${PORT} (mode: ${isProduction ? 'production' : 'development'})`);
     console.log(`SQLite database active at: ${DB_FILE}`);
@@ -4854,6 +5098,9 @@ async function startServer() {
   };
   process.on('SIGINT', handleShutdown);
   process.on('SIGTERM', handleShutdown);
+  process.on('unhandledRejection', (reason) => {
+    console.warn('Non-fatal unhandled rejection:', reason instanceof Error ? reason.message : String(reason));
+  });
 }
 
 startServer();

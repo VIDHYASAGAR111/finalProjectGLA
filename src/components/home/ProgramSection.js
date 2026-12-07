@@ -59,6 +59,9 @@ export default function ProgramSection({ onNavigate, onApply }) {
               src="/courses/mba.webp"
               alt="Online MBA - Master of Business Administration"
               className="w-full h-full object-cover rounded-[12px] transition-transform duration-500 group-hover:scale-105"
+              width={400}
+              height={400}
+              decoding="async"
               loading="lazy"
             />
             {/* Bottom Gradient Overlay */}
@@ -108,6 +111,9 @@ export default function ProgramSection({ onNavigate, onApply }) {
               src="/courses/mca.webp"
               alt="Online MCA - Master of Computer Applications"
               className="w-full h-full object-cover rounded-[12px] transition-transform duration-500 group-hover:scale-105"
+              width={400}
+              height={400}
+              decoding="async"
               loading="lazy"
             />
             {/* Bottom Gradient Overlay */}
@@ -231,6 +237,9 @@ export default function ProgramSection({ onNavigate, onApply }) {
               src="/courses/bba.webp"
               alt="Online BBA - Bachelor of Business Administration"
               className="w-full h-full object-cover rounded-[12px] transition-transform duration-500 group-hover:scale-105"
+              width={400}
+              height={400}
+              decoding="async"
               loading="lazy"
             />
             {/* Bottom Gradient Overlay */}
@@ -280,6 +289,9 @@ export default function ProgramSection({ onNavigate, onApply }) {
               src="/courses/bca.webp"
               alt="Online BCA - Bachelor of Computer Applications"
               className="w-full h-full object-cover rounded-[12px] transition-transform duration-500 group-hover:scale-105"
+              width={400}
+              height={400}
+              decoding="async"
               loading="lazy"
             />
             {/* Bottom Gradient Overlay */}
@@ -329,6 +341,9 @@ export default function ProgramSection({ onNavigate, onApply }) {
               src="/courses/bcom.webp"
               alt="Online B.Com - Bachelor of Commerce (Hons.)"
               className="w-full h-full object-cover rounded-[12px] transition-transform duration-500 group-hover:scale-105"
+              width={400}
+              height={400}
+              decoding="async"
               loading="lazy"
             />
             {/* Bottom Gradient Overlay */}

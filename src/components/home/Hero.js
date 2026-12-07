@@ -453,6 +453,8 @@ export default function Hero({ onApply, onNavigate }) {
                   <img
                     src={slide.image}
                     alt={slide.alt}
+                    width={1620}
+                    height={585}
                     className="w-full h-full hero-banner-img select-none transition-opacity duration-700"
                     loading={idx === 0 ? 'eager' : 'lazy'}
                     fetchPriority={idx === 0 ? 'high' : 'low'}

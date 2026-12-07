@@ -2,52 +2,40 @@
 
 ## Reviewed Files
 
-Performed a full-stack audit across the GLA Online University web application, Blog CMS, Lead Management pipeline, and production server configuration, including `/server.ts`, `/index.html`, `/package.json`, `/.env.example`, `/src/App.tsx`, `/src/components/home/Hero.js`, `/src/components/common/SearchModal.js`, `/src/components/common/BlogRichContent.js`, `/src/components/popup/AdmissionPopup.js`, `/src/pages/ProgramDetailPage.js`, `/src/pages/AdmissionAcademicCalendarPage.js`, `/src/pages/LegalPages.js`, `/src/components/admin/BlogAdminPanel.js`, `/src/components/admin/BlogEditorView.js`, and `/src/components/admin/AdminLeadsView.js`.
+Performed a full-stack security, performance, SEO, and deployment audit across `/server.ts`, `/index.html`, `/vite.config.ts`, `/package.json`, `/render.yaml`, `/.nvmrc`, `/.env.example`, `/scripts/monitor_health.mjs`, `/.github/workflows/daily-monitor.yml`, `/src/App.tsx`, `/src/components/common/GlaLogo.js`, `/src/components/home/Hero.js`, `/src/components/home/ProgramSection.js`, `/src/components/admin/AdminAuthGate.js`, `/src/pages/AdminPortalPage.js`, `/src/pages/ProgramDetailPage.js`, `/src/pages/BlogPostPage.js`, and `/src/components/layout/Footer.js`.
 
 ## Issues Resolved & Safeguards Verified
 
-- **Dependency & Express 5 Security Upgrades (`/package.json`, `/server.ts`)**:
-  - Upgraded `express` (`4.22.3` to `^5.3.0`), `vite` (`6.4.3` to `^6.4.6`), `@tailwindcss/vite` (`4.3.3` to `^4.3.5`), `tailwindcss` (`4.3.3` to `^4.3.5`), `react` / `react-dom` (`19.3.0` to `^19.3.1`), and `autoprefixer` (`^10.7.1`), eliminating 7 upstream dependency advisories (including critical proxy IP handling and Vite dev server issues) and deduplicating `vite` from runtime dependencies.
-  - Updated the catch-all SSR handler in `/server.ts` for Express 5 compatibility (`app.use` middleware instead of wildcard route pattern).
-- **Rate Limiter IP Validation & Trust Proxy (`/server.ts`)**:
-  - Enabled `app.set('trust proxy', 1)` and updated `getClientIp()` to validate `req.ip` / socket addresses via Node's `net.isIP(...)` rather than trusting arbitrary client-supplied `X-Forwarded-For` headers.
-- **Media Upload & Serving Binary Signature Hardening (`/server.ts`)**:
-  - Added `detectImageMimeFromBuffer()` inspecting exact PNG, JPEG, GIF, and WEBP file header signatures in both `POST /api/media` (returning HTTP `400` on mismatches) and `GET /api/media/:id/file`.
-  - Served stored media with `Content-Security-Policy: sandbox; default-src 'none'`, `Content-Disposition: inline; filename="media"`, and `X-Content-Type-Options: nosniff`.
-- **HTTP Headers, CSP & Public Privacy (`/server.ts`, `/.env.example`)**:
-  - Added a preview-compatible `Content-Security-Policy` header across web/API routes while keeping `frame-ancestors` unrestricted for embedded AI Studio previews.
-  - Removed `targetEmail` from unauthenticated `/health`, `/api/health`, `/rss.xml`, and public `/api/leads` responses so internal notification addresses are never exposed publicly.
-  - Replaced mandatory manual `SESSION_SECRET` setup with an automatic persistent HMAC-SHA256 signing key algorithm (`resolvePersistentSigningKey` in `/server.ts`, persisting a 48-byte CSPRNG seed in SQLite `admin_config` under `token_signing_secret`) so Owner sessions survive restarts with zero manual secrets required (`/.env.example` documents `SESSION_SECRET` as optional).
-- **Owner-Only Forgot Password Recovery & Backup Keys (`/server.ts`, `/src/components/admin/AdminAuthGate.js`, `/src/components/admin/CategoriesAuthorsMediaViews.js`)**:
-  - Added strict Primary Owner-only password recovery supporting both **Single-Use Personal Recovery Codes** (`GLA-XXXX-XXXX`, scrypt-hashed at rest, consumed atomically inside `BEGIN IMMEDIATE` transactions) and **Owner Email OTP** (6-digit `crypto.randomInt` OTP emailed exclusively to the registered Primary Owner address when SMTP is configured).
-  - Non-owner emails, unauthenticated callers, and sub-admins are strictly rejected (`403`/`401`), and repeated invalid attempts trigger a 15-minute lockout (`isRecoveryLocked`).
-- **Spam Honeypot, Non-Blocking Dispatch & CSV Injection Protection (`/server.ts`, `/src/components/admin/AdminLeadsView.js`)**:
-  - Added silent honeypot field verification (`website` / `hp_field` / `company_url`) across `Hero.js`, `AdmissionPopup.js`, `ProgramDetailPage.js`, `App.tsx`, and `/server.ts` `handleLeadSubmission`.
-  - Moved email notification dispatch off the synchronous lead submission response path so SQLite + Supabase writes return immediately, falling back to the FormSubmit relay only when SMTP is unconfigured or fails.
-  - Tightened `csvEscape` to neutralize leading whitespace before spreadsheet formula triggers (`/^\s*[=+\-@\t\r]/`) and added `?provider=supabase` support on `GET /api/leads/export.csv`.
-- **WYSIWYG Sanitization, Technical SEO, 404s, Accessibility & Code Splitting (`/server.ts`, `/index.html`, `/src/App.tsx`, `/src/pages/*`, `/src/components/*`)**:
-  - Tightened `structuredTextToEditorHtml` in `/src/components/admin/BlogEditorView.js` to strip dangerous active elements, quoted/unquoted `on*=` attributes, `srcdoc=`, and unsafe URL schemes before loading stored HTML into `contentEditable`.
-  - Added SSR route metadata (`SSR_ROUTE_META`), canonical alias normalization (`CANONICAL_SSR_ALIASES`), real HTTP `404` + `noindex, nofollow` responses for unknown routes in production SSR, dynamic `Course`/`BreadcrumbList`/`FAQPage` JSON-LD on `ProgramDetailPage`, single page `<h1>` on `Hero`, and `fetchPriority="high"` on above-the-fold hero images.
-  - Split secondary and admin routes using `React.lazy` + `Suspense`, removed unused `Geist` font weights from `/index.html`, added long-lived immutable cache headers on `/assets`, replaced `alert()` in `AdmissionAcademicCalendarPage.js` with a Blob schedule download, and added `Escape` key dismissal + `role="dialog" aria-modal="true"` across modals.
+- **Unused Dependencies Removed & Vulnerability Reduction (`/package.json`)**:
+  - Removed completely unused packages `@google/genai`, `motion`, and `autoprefixer` (0 imports anywhere in frontend or backend), eliminating the high-severity memory exhaustion advisory on `@google/genai -> ws` and slimming Render dependency installs.
+- **Brotli & Gzip HTTP Compression (`/server.ts`)**:
+  - Added built-in `node:zlib` Brotli (`br`, quality 4) and Gzip (`gzip`, level 6) streaming compression middleware with `Vary: Accept-Encoding` for HTML, JS, CSS, JSON, SVG, and XML payloads >= 1024 bytes while skipping binary images, video byte-range requests, and `HEAD` requests.
+- **Origin / CSRF Mutation Protection & Production HTTPS Enforcement (`/server.ts`, `/.nvmrc`, `/render.yaml`)**:
+  - Enforced origin hostname verification on all state-changing `POST`/`PUT`/`PATCH`/`DELETE` requests to `/api/*` when an `Origin` header is present, rejecting untrusted third-party cross-site browser mutations with HTTP `403`.
+  - Added production `GET`/`HEAD` HTTP-to-HTTPS `301` redirect handling (`x-forwarded-proto` aware for multi-hop TLS proxies), excluding internal `/health` and `/api/health` probes and `localhost`.
+  - Pinned Node `22.18.0` via `/.nvmrc` and `NODE_VERSION` in `/render.yaml` for reliable native `node:sqlite` support on Render.
+- **Content Security Policy, Font Loading & Safe Global Error Handling (`/server.ts`, `/index.html`)**:
+  - Removed the inline `onload` event handler on the Google Fonts stylesheet link in `/index.html` while keeping preconnect hints and `display=swap`.
+  - Added `form-action 'self'` and conditional `upgrade-insecure-requests` (on HTTPS) to the `Content-Security-Policy` response header in `/server.ts`, and added a global Express error handler returning clean `400`/`413`/`500` JSON without stack traces.
+- **Caching, Bundle Splitting & Core Web Vitals (`/vite.config.ts`, `/server.ts`, `/src/components/*`)**:
+  - Added `build.manualChunks` (`react-vendor`, `icons-vendor`, `programs-data`) and ES2022 targeting in `/vite.config.ts`, cutting the main entry JS bundle from `612.91 kB` down to `146.23 kB` (`27.34 kB` gzip) with zero chunk size warnings.
+  - Added short in-memory caching + `Cache-Control: public, max-age=300` on `/sitemap.xml` and `/rss.xml` (invalidated automatically on every CMS blog mutation), `public, max-age=30` on unauthenticated public `/api/blogs` and `/api/categories` GETs, while preserving `no-store, private` on `/api/leads` and `/api/admin/*`.
+  - Added intrinsic `width` and `height` dimensions on `GlaLogo.js`, `Hero.js` slides, and `ProgramSection.js` course cards to minimize Cumulative Layout Shift (CLS).
+- **Authentication, Access Control & Data Safety (Verified Existing & Maintained)**:
+  - Confirmed admin JWT-style HMAC session tokens are kept strictly in React component state memory (`AdminPortalPage.js`), never `localStorage`, verified with `scrypt` + `crypto.timingSafeEqual` on the server.
+  - Confirmed SQLite parameterized prepared statements, binary magic-byte upload checks (`detectImageMimeFromBuffer`), `sandbox` CSP on `/api/media/:id/file`, silent honeypot anti-spam fields, and spreadsheet formula-safe CSV exports remain intact.
+- **Daily Automated Monitoring at 8:00 AM IST (`/scripts/monitor_health.mjs`, `/.github/workflows/daily-monitor.yml`)**:
+  - Added a daily `02:30 UTC` (`8:00 AM IST`) GitHub Actions workflow and zero-dependency Node monitoring script checking homepage availability, latency/cold-starts, HTTP compression, security headers, unauthenticated `401` guards on admin routes, `/api/health`, `/api/blogs`, 12+ SSR/SEO routes, `robots.txt`, `sitemap.xml`, real `404` status, and TLS certificate validity/expiry.
 
 ## PoC Verification
 
-- **Build & Typecheck**: Ran `vite build` (`compile_applet`) and `tsc --noEmit` (`lint_applet`); both completed with 0 errors and verified code-split chunks (`AdminPortalPage` separated from the main entry bundle).
-- **Access Control & Validation (`http://localhost:3000`)**:
-  - `GET /api/leads` unauthenticated returned `401`.
-  - `GET /api/leads/export.csv` unauthenticated returned `401`.
-  - `POST /api/media` unauthenticated returned `401`.
-  - `GET /api/health` returned `200` with security headers (`X-Content-Type-Options: nosniff`, `Content-Security-Policy`, `Cache-Control: no-store...`) and no exposed `targetEmail`.
-  - `POST /api/leads` with honeypot populated returned `{ "success": true }` silently without writing to storage.
-  - `GET /api/admin/recovery-codes/status` and `POST /api/admin/recovery-codes/generate` unauthenticated returned `401`.
-  - `POST /api/admin/forgot-password/request` and `POST /api/admin/forgot-password/reset` for any non-owner ID returned `403`.
-  - Verified `token_signing_secret` is automatically generated and persisted in SQLite `data/gla_leads.db` without manual `SESSION_SECRET`.
-- **Production SSR Routing & 404 Status (`NODE_ENV=production`)**:
-  - `GET /program/online-mba` returned HTTP `200` with `<title>Online MBA Program | GLA Online University</title>` and canonical `/program/online-mba`.
-  - `GET /program/online-bcom` normalized its canonical tag to `/program/online-bcom-hons`.
-  - `GET /unknown-route-check` returned real HTTP `404` with `<meta name="robots" content="noindex, nofollow" />`.
-  - `GET /api/unknown-endpoint` returned HTTP `404` JSON.
-  - `GET /admin` returned `X-Robots-Tag: noindex, nofollow`.
-- **Static Safety & Asset Check**:
-  - Verified zero occurrences of `alert(`, `window.open`, or `dangerouslySetInnerHTML` across `src/`.
-  - Verified all referenced local image paths under `src/` and `index.html` resolve cleanly inside `public/`.
+- **Build & Typecheck**: Executed `vite build` (`compile_applet`) and `tsc --noEmit` (`lint_applet`) — both passed with zero errors and zero chunk size warnings.
+- **Dependency Audit**: Re-ran `bun audit` after removing unused `@google/genai`, `motion`, and `autoprefixer`; verified high-severity `ws` advisory was eliminated (two upstream/build transitive advisories remain in `qs@6.16.0` via `express > body-parser` and `source-map-js@1.2.1` via Vite/Tailwind build tooling).
+- **Compression, Origin Guard, Error Handling & Honeypot (`http://127.0.0.1:3000`)**:
+  - `GET /` with `Accept-Encoding: br` returned `Content-Encoding: br`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy` with `form-action 'self'`, and `Vary: Accept-Encoding, Origin`.
+  - `GET /api/blogs` with `Accept-Encoding: gzip` returned `Content-Encoding: gzip` and `Cache-Control: public, max-age=30, stale-while-revalidate=60`.
+  - Cross-origin `POST /api/leads` with `Origin: https://evil.example.com` was rejected with HTTP `403`.
+  - Malformed JSON `POST /api/leads` returned clean HTTP `400` without leaking stack traces.
+  - Honeypot `POST /api/leads` returned silent `200` without database persistence.
+- **Production SSR, Auth Guards & Monitoring (`NODE_ENV=production`)**:
+  - `node scripts/monitor_health.mjs --url http://127.0.0.1:3005` reported **10 PASS | 1 WARN (TLS skipped on HTTP localhost) | 0 FAIL**: homepage `200` in `49ms` (`br`), `/api/health` in `6ms`, `/api/blogs` in `20ms` (`7` posts), all `12` critical pages `200` with unique titles/descriptions, unauthenticated `/api/leads`, `/api/media`, `/api/admin/dashboard` rejected with `401`, `/unknown-probe` returned `404`, and `/sitemap.xml` returned `200` with `br` compression and `Cache-Control: public, max-age=300`.

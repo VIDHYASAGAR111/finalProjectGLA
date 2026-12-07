@@ -1,0 +1,70 @@
+name: Daily Website Health & Security Monitor (8:00 AM IST)
+
+on:
+  schedule:
+    # 02:30 UTC = 08:00 AM IST (Asia/Kolkata, UTC+5:30)
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  monitor-and-audit:
+    name: Daily Production Audit & Health Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+
+      - name: Install dependencies cleanly
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --include=dev
+          else
+            npm install --include=dev
+          fi
+
+      - name: Run TypeScript type & syntax lint check
+        run: npm run lint
+
+      - name: Run production build verification
+        run: npm run build
+
+      - name: Check high/critical dependency vulnerabilities
+        id: dep_audit
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      - name: Run live site health, SSL, latency, SEO & security checks
+        id: live_monitor
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://glauniversity.online' }}
+        run: |
+          node scripts/monitor_health.mjs --url "$SITE_URL" --report monitor-report.md
+
+      - name: Publish diagnostic summary to GitHub Step Summary
+        if: always()
+        run: |
+          if [ -f monitor-report.md ]; then
+            cat monitor-report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Monitor report was not generated." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Dependency Audit Outcome:** ${{ steps.dep_audit.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload daily diagnostic report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-monitor-report
+          path: monitor-report.md
+          retention-days: 14
+          if-no-files-found: warn

@@ -21,8 +21,11 @@ export default function GlaLogo({ variant = 'navbar', className = '', alt = 'GLA
       <img
         src={logoSrc}
         alt={alt}
+        width={240}
+        height={60}
         className={`${sizeClasses} object-contain object-left transition-opacity duration-200`}
         loading="eager"
+        decoding="async"
         fetchPriority="high"
       />
       {showSlogan && (
