@@ -4,7 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import net from 'net';
 import crypto from 'crypto';
-import zlib from 'node:zlib';
+import compression from 'compression';
 import { DatabaseSync } from 'node:sqlite';
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
@@ -126,116 +126,8 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   return next();
 });
 
-// Built-in Brotli / Gzip HTTP compression middleware for text, HTML, CSS, JS, JSON, SVG & XML
-const COMPRESSIBLE_MIME_RE = /^(?:text\/|application\/(?:javascript|json|xml|rss\+xml|manifest\+json|x-javascript)|image\/svg\+xml)/i;
-app.use((req: Request, res: Response, next: NextFunction) => {
-  if (req.method === 'HEAD' || req.headers.range) return next();
-  const acceptEnc = String(req.headers['accept-encoding'] || '').toLowerCase();
-  const enc: 'br' | 'gzip' | null = acceptEnc.includes('br')
-    ? 'br'
-    : acceptEnc.includes('gzip')
-      ? 'gzip'
-      : null;
-
-  res.vary('Accept-Encoding');
-  if (!enc) return next();
-
-  const origWrite = res.write.bind(res);
-  const origEnd = res.end.bind(res);
-  let decided = false;
-  let compressor: zlib.BrotliCompress | zlib.Gzip | null = null;
-  let ended = false;
-
-  const shouldCompress = (): boolean => {
-    if (res.statusCode < 200 || res.statusCode >= 300 || res.statusCode === 204 || res.statusCode === 205) {
-      return false;
-    }
-    if (res.getHeader('Content-Encoding')) return false;
-    const cc = String(res.getHeader('Cache-Control') || '');
-    if (cc.toLowerCase().includes('no-transform')) return false;
-    const ct = String(res.getHeader('Content-Type') || '');
-    if (!COMPRESSIBLE_MIME_RE.test(ct)) return false;
-    const clHeader = res.getHeader('Content-Length');
-    if (clHeader !== undefined && Number(clHeader) > 0 && Number(clHeader) < 1024) {
-      return false;
-    }
-    return true;
-  };
-
-  const initCompressor = (firstChunkSize: number | null) => {
-    if (decided) return;
-    decided = true;
-    if (!shouldCompress()) return;
-    if (firstChunkSize !== null && firstChunkSize < 1024 && !res.getHeader('Content-Length')) {
-      return;
-    }
-    res.removeHeader('Content-Length');
-    res.setHeader('Content-Encoding', enc);
-    compressor =
-      enc === 'br'
-        ? zlib.createBrotliCompress({
-            params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 },
-          })
-        : zlib.createGzip({ level: 6 });
-
-    compressor.on('data', (chunk: Buffer) => {
-      if (!res.writableEnded) origWrite(chunk);
-    });
-    compressor.on('end', () => {
-      if (!res.writableEnded) origEnd();
-    });
-    compressor.on('error', () => {
-      if (!res.writableEnded) origEnd();
-    });
-  };
-
-  const toBuffer = (chunk: unknown, encoding?: BufferEncoding): Buffer => {
-    if (Buffer.isBuffer(chunk)) return chunk;
-    if (typeof chunk === 'string') return Buffer.from(chunk, encoding || 'utf8');
-    if (chunk instanceof Uint8Array) return Buffer.from(chunk);
-    return Buffer.from(String(chunk));
-  };
-
-  res.write = ((chunk: unknown, encodingOrCb?: BufferEncoding | ((err?: Error | null) => void), cb?: (err?: Error | null) => void) => {
-    const encoding = typeof encodingOrCb === 'string' ? encodingOrCb : undefined;
-    const callback = typeof encodingOrCb === 'function' ? encodingOrCb : cb;
-    if (ended) return false;
-    if (!decided) {
-      initCompressor(null);
-    }
-    if (compressor) {
-      return compressor.write(toBuffer(chunk, encoding), callback);
-    }
-    return origWrite(chunk as string | Buffer, encoding as BufferEncoding, callback);
-  }) as typeof res.write;
-
-  res.end = ((chunk?: unknown, encodingOrCb?: BufferEncoding | (() => void), cb?: () => void) => {
-    const encoding = typeof encodingOrCb === 'string' ? encodingOrCb : undefined;
-    const callback = typeof encodingOrCb === 'function' ? encodingOrCb : cb;
-    if (ended) return res;
-    ended = true;
-
-    const hasChunk = chunk !== undefined && chunk !== null && typeof chunk !== 'function';
-    const buf = hasChunk ? toBuffer(chunk, encoding) : null;
-
-    if (!decided) {
-      initCompressor(buf ? buf.length : 0);
-    }
-
-    if (compressor) {
-      if (callback) compressor.once('end', callback);
-      if (buf && buf.length > 0) compressor.write(buf);
-      compressor.end();
-      return res;
-    }
-    if (hasChunk) {
-      return origEnd(buf as Buffer, callback);
-    }
-    return origEnd(typeof chunk === 'function' ? chunk : callback);
-  }) as typeof res.end;
-
-  next();
-});
+// HTTP Compression Middleware (Brotli / Gzip with safe stream backpressure handling via Express compression)
+app.use(compression({ threshold: 1024 }));
 
 // Body parsers (larger JSON allowance scoped strictly to /api/media uploads)
 app.use('/api/media', express.json({ limit: '8mb' }));

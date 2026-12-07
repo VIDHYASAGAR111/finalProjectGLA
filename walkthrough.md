@@ -8,8 +8,8 @@ Performed a full-stack security, performance, SEO, and deployment audit across `
 
 - **Unused Dependencies Removed & Vulnerability Reduction (`/package.json`)**:
   - Removed completely unused packages `@google/genai`, `motion`, and `autoprefixer` (0 imports anywhere in frontend or backend), eliminating the high-severity memory exhaustion advisory on `@google/genai -> ws` and slimming Render dependency installs.
-- **Brotli & Gzip HTTP Compression (`/server.ts`)**:
-  - Added built-in `node:zlib` Brotli (`br`, quality 4) and Gzip (`gzip`, level 6) streaming compression middleware with `Vary: Accept-Encoding` for HTML, JS, CSS, JSON, SVG, and XML payloads >= 1024 bytes while skipping binary images, video byte-range requests, and `HEAD` requests.
+- **Brotli & Gzip HTTP Compression (`/server.ts`, `/package.json`)**:
+  - Enabled Express `compression({ threshold: 1024 })` supporting Brotli (`br`) and Gzip with full stream backpressure (`drain`) compatibility for both SSR HTML/JSON/XML and static `dist/assets/*` streams.
 - **Origin / CSRF Mutation Protection & Production HTTPS Enforcement (`/server.ts`, `/.nvmrc`, `/render.yaml`)**:
   - Enforced origin hostname verification on all state-changing `POST`/`PUT`/`PATCH`/`DELETE` requests to `/api/*` when an `Origin` header is present, rejecting untrusted third-party cross-site browser mutations with HTTP `403`.
   - Added production `GET`/`HEAD` HTTP-to-HTTPS `301` redirect handling (`x-forwarded-proto` aware for multi-hop TLS proxies), excluding internal `/health` and `/api/health` probes and `localhost`.
